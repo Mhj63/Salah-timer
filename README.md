@@ -9,7 +9,7 @@
 ## Features
 
 - **Taskbar widget** with the next prayer, its time and a countdown.
-- **Official timings:** the Bahrain and Al Zubarah timetable is built in, so prayer times work offline. Sunni (default) or Shia (+10 minutes, except Shuruq).
+- **Official timings:** the Bahrain and Al Zubarah timetable is built in, so prayer times work offline.
 - **Iqama** for each prayer, as minutes after the adhan or a time you type.
 - **Alerts:** a reminder before the adhan, then a chime, the adhan or your own sound.
 - **Hijri and Gregorian dates**, Jumu'ah on Fridays, 12 or 24 hour clock.
