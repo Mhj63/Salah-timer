@@ -39,7 +39,7 @@ namespace SalahTimer.UI
             var s = Settings.Current;
             locationRow.Visibility = s.ShowLocation ? Visibility.Visible : Visibility.Collapsed;
             schoolNote.Text = s.School == TimingSchool.Shia
-                ? "Bahrain and Al Zubarah timings · Shia (+10 min)"
+                ? "Bahrain and Al Zubarah timings"
                 : "Bahrain and Al Zubarah timings · Sunni";
         }
 
