@@ -19,23 +19,15 @@ header a{margin-left:auto}
 h1{font:600 28px/1.25 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;margin:0 0 8px}
 p{margin:0 0 20px;color:var(--muted)}
 a{color:var(--accent)}
-fieldset{border:0;margin:0 0 20px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px}
-legend{position:absolute;left:-9999px}
-fieldset input{position:absolute;opacity:0}
-fieldset label{text-align:center;padding:8px;border-radius:5px;cursor:pointer}
-fieldset input:checked+label{background:var(--accent);color:var(--on);font-weight:600}
-fieldset input:focus-visible+label{outline:2px solid var(--text);outline-offset:1px}
 .field{margin-bottom:18px}
 .field label{display:block;font-weight:600;margin-bottom:6px}
-.field small{display:block;color:var(--muted);margin-bottom:6px}
 input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-bottom-color:var(--muted);border-radius:6px;padding:9px 11px}
-textarea{min-height:110px;resize:vertical}
+textarea{min-height:150px;resize:vertical}
 input[type=text]:focus,textarea:focus{outline:none;border-bottom:2px solid var(--accent);padding-bottom:8px}
 button{width:100%;font-family:inherit;font-size:15px;font-weight:600;background:var(--accent);color:var(--on);border:0;border-radius:6px;padding:13px;cursor:pointer}
 button:hover{filter:brightness(1.08)}
 button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .note{font-size:13px;margin-top:12px}
-[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -49,31 +41,20 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
   <h1>Report a bug or suggest a feature</h1>
   <p>Fill this in and GitHub opens with your text already there. You check it and press submit.</p>
 
-  <noscript><p><a href="https://github.com/Mhj63/Salah-timer/issues/new/choose">Open the forms on GitHub</a> instead.</p></noscript>
+  <noscript><p><a href="https://github.com/Mhj63/Salah-timer/issues/new?template=feedback.yml">Open the form on GitHub</a> instead.</p></noscript>
 
   <form id="form">
-    <fieldset>
-      <legend>What is this about?</legend>
-      <input type="radio" name="kind" id="bug" value="bug" checked><label for="bug">Something is broken</label>
-      <input type="radio" name="kind" id="idea" value="idea"><label for="idea">I have an idea</label>
-    </fieldset>
-
     <div class="field">
       <label for="title">Short title</label>
-      <input type="text" id="title" required maxlength="100">
+      <input type="text" id="title" required maxlength="100" placeholder="For example: No sound at Asr">
     </div>
     <div class="field">
-      <label for="main" id="mainLabel">What happened?</label>
-      <small id="mainHint">What did you do, and what did you expect?</small>
-      <textarea id="main" required maxlength="3000"></textarea>
+      <label for="details">What happened, or what would you like?</label>
+      <textarea id="details" required maxlength="3000" placeholder="A problem: what you did, what you expected, and what you saw instead.&#10;&#10;An idea: what you want the app to do, and why it would help."></textarea>
     </div>
-    <div class="field" id="envField">
-      <label for="env">Windows version and display scaling</label>
-      <input type="text" id="env" required placeholder="Windows 11, 150%">
-    </div>
-    <div class="field" id="whyField" hidden>
-      <label for="why">Why would it help? (optional)</label>
-      <textarea id="why" maxlength="1500"></textarea>
+    <div class="field">
+      <label for="env">Windows version (optional)</label>
+      <input type="text" id="env" maxlength="60" placeholder="Windows 11">
     </div>
 
     <button type="submit">Continue on GitHub</button>
@@ -83,39 +64,20 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var version = new URLSearchParams(location.search).get("v");
-
-  function isBug() { return $("bug").checked; }
-
-  function update() {
-    $("mainLabel").textContent = isBug() ? "What happened?" : "What would you like?";
-    $("mainHint").textContent = isBug() ? "What did you do, and what did you expect?" : "Describe it in your own words.";
-    $("envField").hidden = !isBug();
-    $("env").required = isBug();
-    $("whyField").hidden = isBug();
-  }
 
   window.issueUrl = function () {
     var q = new URLSearchParams();
-    q.set("template", isBug() ? "bug_report.yml" : "feature_request.yml");
+    q.set("template", "feedback.yml");
     q.set("title", $("title").value.trim());
-    if (isBug()) {
-      q.set("what", $("main").value.trim());
-      q.set("env", $("env").value.trim() + (version ? " (Salah timer " + version + ")" : ""));
-    } else {
-      q.set("idea", $("main").value.trim());
-      q.set("why", $("why").value.trim());
-    }
+    q.set("details", $("details").value.trim());
+    q.set("env", $("env").value.trim());
     return "https://github.com/Mhj63/Salah-timer/issues/new?" + q.toString();
   };
 
-  $("bug").addEventListener("change", update);
-  $("idea").addEventListener("change", update);
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
     location.href = window.issueUrl();
   });
-  update();
 })();
 </script>
 </body>

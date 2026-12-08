@@ -1,0 +1,15 @@
+name: Report a bug or suggest a feature
+description: A problem with Salah timer, or an idea for it
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened, or what would you like?
+      placeholder: "A problem: what you did, what you expected, and what you saw. An idea: what you want and why."
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Windows version
+      placeholder: Windows 11
