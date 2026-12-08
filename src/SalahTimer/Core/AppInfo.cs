@@ -13,7 +13,7 @@ namespace SalahTimer.Core
         public const string RepoSlug = "Mhj63/Salah-timer";
 
         public static bool RepoConfigured => !RepoSlug.Contains("<");
-        public static string ReportUrl => "https://mhj63.github.io/Salah-timer/?v=" + VersionText;
+        public static string ReportUrl => "https://mhj63.github.io/Salah-timer/";
         public static string RepoUrl => "https://github.com/" + RepoSlug;
         public static string LearnUrl => RepoUrl + "/blob/main/docs/LEARN.md";
 
