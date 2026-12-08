@@ -5,6 +5,7 @@
 First version. Forked from Awqat Salaat 4.2.3 and cut down to a Bahrain-only, English-only app.
 
 ### Added
+- Apache 2.0 licence with a NOTICE file; Awqat Salaat's MIT notice kept in THIRD-PARTY-NOTICES.md.
 - Official Bahrain and Al Zubarah timetable built into the exe. No internet needed for prayer times.
 - Shia timings option (+10 minutes on every prayer except Shuruq).
 - Iqama after each adhan, shown as a countdown or a clock time. Defaults: Fajr 25, Dhuhr 20, Asr 25, Maghrib 10, Isha 20 minutes.

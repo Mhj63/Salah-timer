@@ -1,0 +1,12 @@
+name: Suggest a feature
+description: An idea for Salah timer
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Why would it help?

@@ -21,7 +21,7 @@
     <Product>Salah timer</Product>
     <AssemblyTitle>Salah timer</AssemblyTitle>
     <Description>Bahrain prayer times on the Windows taskbar.</Description>
-    <Copyright>MIT License. Copyright (c) 2023 Khiro; 2026 Salah timer contributors.</Copyright>
+    <Copyright>Salah timer by Mhj63, Apache-2.0. Includes MIT code, Copyright (c) 2023 Khiro.</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
