@@ -3,10 +3,12 @@ description: An idea for Salah timer
 labels: [enhancement]
 body:
   - type: textarea
+    id: idea
     attributes:
       label: What would you like?
     validations:
       required: true
   - type: textarea
+    id: why
     attributes:
       label: Why would it help?

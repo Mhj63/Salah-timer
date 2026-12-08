@@ -165,6 +165,8 @@ namespace SalahTimer.UI
             else MessageBox.Show(this, "The GitHub repository isn't set in this build yet, so the Learn page can't open.", "Salah timer");
         }
 
+        private void Report_Click(object sender, RoutedEventArgs e) => Open(AppInfo.ReportUrl);
+
         private void OpenLogs_Click(object sender, RoutedEventArgs e) => Open(AppInfo.LogDir);
 
         private static void Open(string target)

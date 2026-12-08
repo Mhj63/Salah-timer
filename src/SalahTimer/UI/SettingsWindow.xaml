@@ -292,6 +292,9 @@
             <ui:SettingRow Glyph="&#xE895;" Header="Check for updates automatically" Description="Once a day, from the project's GitHub releases.">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [CheckUpdates]}"/>
             </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xEBE8;" Header="Report a bug" Description="Or suggest a feature. Opens a web page.">
+                <Button Content="Report" Click="Report_Click"/>
+            </ui:SettingRow>
             <ui:SettingRow Glyph="&#xE82D;" Header="How prayer times are set" Description="The Learn page on GitHub: angles, Asr method, and the timetable source.">
                 <Button Content="Open" Click="Learn_Click"/>
             </ui:SettingRow>

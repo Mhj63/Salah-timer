@@ -3,12 +3,14 @@ description: Something isn't working
 labels: [bug]
 body:
   - type: textarea
+    id: what
     attributes:
       label: What happened?
       description: What did you do, and what did you expect?
     validations:
       required: true
   - type: input
+    id: env
     attributes:
       label: Windows version and display scaling
       placeholder: Windows 11, 150%

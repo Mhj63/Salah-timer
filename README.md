@@ -63,6 +63,14 @@ In **Settings > Alerts**:
 - **OK** on the notification stops the sound.
 - **Auto mute** keeps alerts silent during full-screen apps, presentations and Do not disturb. If you hear nothing, check this first.
 
+## Report a bug or suggest a feature
+
+Use the [report page](https://mhj63.github.io/Salah-timer/), or **Settings > About > Report** in the app.
+
+<img src="docs/images/settings-about.png" width="420" alt="About section of Settings with the Report button">
+
+<img src="docs/images/report-page.png" width="420" alt="The report page">
+
 ## Settings and uninstall
 
 Settings are saved in `%AppData%\Salah timer`. To uninstall, turn off **Start with Windows**, exit from the tray menu, then delete the exe and that folder.

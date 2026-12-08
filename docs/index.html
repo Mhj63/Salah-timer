@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a bug or suggest a feature - Salah timer</title>
+<meta name="description" content="Report a problem with Salah timer or suggest a feature.">
+<link rel="icon" href="images/icon.png">
+<style>
+:root{--bg:#f3f3f3;--card:#fff;--line:#d9d9d9;--text:#1b1b1b;--muted:#5d5d5d;--field:#fff;--accent:#0f7b6c;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#202020;--card:#2b2b2b;--line:#3d3d3d;--text:#fff;--muted:#c5c5c5;--field:#1f1f1f;--accent:#5cc2b2;--on:#06201c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:40px 20px 56px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+header img{width:40px;height:40px}
+header span{font-weight:600}
+header a{margin-left:auto}
+h1{font:600 28px/1.25 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;margin:0 0 8px}
+p{margin:0 0 20px;color:var(--muted)}
+a{color:var(--accent)}
+fieldset{border:0;margin:0 0 20px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px}
+legend{position:absolute;left:-9999px}
+fieldset input{position:absolute;opacity:0}
+fieldset label{text-align:center;padding:8px;border-radius:5px;cursor:pointer}
+fieldset input:checked+label{background:var(--accent);color:var(--on);font-weight:600}
+fieldset input:focus-visible+label{outline:2px solid var(--text);outline-offset:1px}
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:600;margin-bottom:6px}
+.field small{display:block;color:var(--muted);margin-bottom:6px}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-bottom-color:var(--muted);border-radius:6px;padding:9px 11px}
+textarea{min-height:110px;resize:vertical}
+input[type=text]:focus,textarea:focus{outline:none;border-bottom:2px solid var(--accent);padding-bottom:8px}
+button{width:100%;font-family:inherit;font-size:15px;font-weight:600;background:var(--accent);color:var(--on);border:0;border-radius:6px;padding:13px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.note{font-size:13px;margin-top:12px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="images/icon.png" alt="">
+    <span>Salah timer</span>
+    <a href="https://github.com/Mhj63/Salah-timer/releases/latest">Download</a>
+  </header>
+
+  <h1>Report a bug or suggest a feature</h1>
+  <p>Fill this in and GitHub opens with your text already there. You check it and press submit.</p>
+
+  <noscript><p><a href="https://github.com/Mhj63/Salah-timer/issues/new/choose">Open the forms on GitHub</a> instead.</p></noscript>
+
+  <form id="form">
+    <fieldset>
+      <legend>What is this about?</legend>
+      <input type="radio" name="kind" id="bug" value="bug" checked><label for="bug">Something is broken</label>
+      <input type="radio" name="kind" id="idea" value="idea"><label for="idea">I have an idea</label>
+    </fieldset>
+
+    <div class="field">
+      <label for="title">Short title</label>
+      <input type="text" id="title" required maxlength="100">
+    </div>
+    <div class="field">
+      <label for="main" id="mainLabel">What happened?</label>
+      <small id="mainHint">What did you do, and what did you expect?</small>
+      <textarea id="main" required maxlength="3000"></textarea>
+    </div>
+    <div class="field" id="envField">
+      <label for="env">Windows version and display scaling</label>
+      <input type="text" id="env" required placeholder="Windows 11, 150%">
+    </div>
+    <div class="field" id="whyField" hidden>
+      <label for="why">Why would it help? (optional)</label>
+      <textarea id="why" maxlength="1500"></textarea>
+    </div>
+
+    <button type="submit">Continue on GitHub</button>
+    <p class="note">You need a free GitHub account. Reports are public, so leave out personal details. You can add screenshots on the GitHub page.</p>
+  </form>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var version = new URLSearchParams(location.search).get("v");
+
+  function isBug() { return $("bug").checked; }
+
+  function update() {
+    $("mainLabel").textContent = isBug() ? "What happened?" : "What would you like?";
+    $("mainHint").textContent = isBug() ? "What did you do, and what did you expect?" : "Describe it in your own words.";
+    $("envField").hidden = !isBug();
+    $("env").required = isBug();
+    $("whyField").hidden = isBug();
+  }
+
+  window.issueUrl = function () {
+    var q = new URLSearchParams();
+    q.set("template", isBug() ? "bug_report.yml" : "feature_request.yml");
+    q.set("title", $("title").value.trim());
+    if (isBug()) {
+      q.set("what", $("main").value.trim());
+      q.set("env", $("env").value.trim() + (version ? " (Salah timer " + version + ")" : ""));
+    } else {
+      q.set("idea", $("main").value.trim());
+      q.set("why", $("why").value.trim());
+    }
+    return "https://github.com/Mhj63/Salah-timer/issues/new?" + q.toString();
+  };
+
+  $("bug").addEventListener("change", update);
+  $("idea").addEventListener("change", update);
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    location.href = window.issueUrl();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
