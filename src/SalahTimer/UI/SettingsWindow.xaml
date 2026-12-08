@@ -1,0 +1,306 @@
+<Window x:Class="SalahTimer.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:SalahTimer.UI"
+        Title="Salah timer settings" Width="500" Height="600" MinWidth="480" MinHeight="420"
+        WindowStartupLocation="CenterScreen" FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource Text}"
+        UseLayoutRounding="True">
+    <Window.Resources>
+        <ui:MatchConverter x:Key="Match"/>
+        <BooleanToVisibilityConverter x:Key="ShowIfTrue"/>
+
+        <Style TargetType="ui:SettingRow">
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ui:SettingRow">
+                        <Border Style="{StaticResource Card}" Margin="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Icon}" Text="{TemplateBinding Glyph}" Width="20" Margin="0,0,16,0"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{TemplateBinding Header}" Style="{StaticResource Body}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="desc" Text="{TemplateBinding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ContentPresenter x:Name="control" Grid.Column="2" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- Wide controls go on their own line under the text. -->
+                            <Trigger Property="Stacked" Value="True">
+                                <Setter TargetName="control" Property="Grid.Row" Value="1"/>
+                                <Setter TargetName="control" Property="Grid.Column" Value="1"/>
+                                <Setter TargetName="control" Property="HorizontalAlignment" Value="Left"/>
+                                <Setter TargetName="control" Property="Margin" Value="0,10,0,0"/>
+                            </Trigger>
+                            <Trigger Property="Description" Value="{x:Null}">
+                                <Setter TargetName="desc" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer x:Name="scroller" VerticalScrollBarVisibility="Auto" Focusable="False" PreviewMouseWheel="Scroller_PreviewMouseWheel">
+        <StackPanel Margin="20,16,20,24" MaxWidth="1000">
+            <TextBlock Text="Settings" Style="{StaticResource Title}" Margin="0,0,0,8"/>
+
+            <!-- ============ General ============ -->
+            <TextBlock Text="General" Style="{StaticResource SectionHeader}"/>
+            <ui:SettingRow Glyph="&#xE7E8;" Header="Start with Windows" Description="Open Salah timer automatically when you sign in.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [StartWithWindows]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE823;" Header="Time format">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="fmt" Content="12-hour" IsChecked="{Binding [Use24Hour], Converter={StaticResource Match}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="fmt" Content="24-hour" IsChecked="{Binding [Use24Hour], Converter={StaticResource Match}, ConverterParameter=True}"/>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE916;" Header="Show seconds in the taskbar countdown">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [WidgetSeconds]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE73F;" Header="Compact widget" Description="Narrower taskbar widget: prayer name and countdown only.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [CompactMode]}"/>
+            </ui:SettingRow>
+
+            <!-- ============ Prayer times ============ -->
+            <TextBlock Text="Prayer times" Style="{StaticResource SectionHeader}"/>
+            <ui:SettingRow Glyph="&#xE909;" Header="Timings" Description="Official Bahrain and Al Zubarah timetable. Shia adds 10 minutes to every prayer (not Shuruq).">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="school" Content="Sunni" IsChecked="{Binding [School], Converter={StaticResource Match}, ConverterParameter=Sunni}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="school" Content="Shia" IsChecked="{Binding [School], Converter={StaticResource Match}, ConverterParameter=Shia}"/>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE706;" Header="Show Shuruq (sunrise)">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [ShowShuruq]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE787;" Header="Hijri date adjustment" Description="Umm al-Qura calendar. Shift by a day if the announced date differs.">
+                <ui:Stepper Minimum="-2" Maximum="2" Unit="days" ShowSign="True" Value="{Binding [HijriAdjustment]}"/>
+            </ui:SettingRow>
+
+            <!-- ============ Alerts ============ -->
+            <TextBlock Text="Alerts" Style="{StaticResource SectionHeader}"/>
+            <ui:SettingRow Glyph="&#xEA8F;" Header="Reminder before the adhan" Description="The widget pulses and a notification appears. 0 turns it off.">
+                <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [ReminderMinutes]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE81C;" Header="Highlight after the adhan" Description="How long the widget stays highlighted after a prayer enters. 0 turns it off.">
+                <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [AfterAdhanMinutes]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE916;" Header="Adhan countdown in the panel" Description="The next prayer shows &quot;Adhan in&quot; once the adhan is this close.">
+                <ui:Stepper Minimum="5" Maximum="180" Step="5" Value="{Binding [AdhanCountdownMinutes]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE767;" Header="Alert sound" Stacked="True" Description="Adhan plays Ahmed Alnufais at prayer time; the reminder uses the chime.">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Chime" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Beep}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Adhan" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Adhan}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Custom" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Custom}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Off" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Off}"/>
+                    <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" ToolTip="Play" Click="TestSound_Click">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow x:Name="customSoundRow" Glyph="&#xE8D6;" Header="Custom sound file">
+                <Button Content="Browse..." Click="BrowseSound_Click"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE8BD;" Header="Notification pop-ups" Description="Shows a notification with an OK button. OK stops the sound.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [ShowPopups]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE74F;" Header="Auto mute" Description="No sound while a full-screen app, a presentation or Focus / Do not disturb is on.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [MuteWhenBusy]}"/>
+            </ui:SettingRow>
+
+            <!-- ============ Iqama ============ -->
+            <TextBlock Text="Iqama" Style="{StaticResource SectionHeader}"/>
+            <ui:SettingRow Header="Fajr">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqFajr" Content="Countdown" IsChecked="{Binding [IqamaFajrByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqFajr" Content="Time" IsChecked="{Binding [IqamaFajrByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
+                    <Grid Width="128" Margin="8,0,0,0">
+                        <ContentControl Focusable="False" HorizontalAlignment="Right">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding [IqamaFajrByTime]}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                            <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [IqamaFajr]}"/>
+                        </ContentControl>
+                        <TextBox Width="88" Padding="4,5" TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Right" MaxLength="8"
+                                 Visibility="{Binding [IqamaFajrByTime], Converter={StaticResource ShowIfTrue}}"
+                                 ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
+                                 Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaFajrAt]}"/>
+                    </Grid>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Header="Dhuhr" Description="Jumu'ah">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqDhuhr" Content="Countdown" IsChecked="{Binding [IqamaDhuhrByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqDhuhr" Content="Time" IsChecked="{Binding [IqamaDhuhrByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
+                    <Grid Width="128" Margin="8,0,0,0">
+                        <ContentControl Focusable="False" HorizontalAlignment="Right">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding [IqamaDhuhrByTime]}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                            <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [IqamaDhuhr]}"/>
+                        </ContentControl>
+                        <TextBox Width="88" Padding="4,5" TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Right" MaxLength="8"
+                                 Visibility="{Binding [IqamaDhuhrByTime], Converter={StaticResource ShowIfTrue}}"
+                                 ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
+                                 Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaDhuhrAt]}"/>
+                    </Grid>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Header="Asr">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqAsr" Content="Countdown" IsChecked="{Binding [IqamaAsrByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqAsr" Content="Time" IsChecked="{Binding [IqamaAsrByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
+                    <Grid Width="128" Margin="8,0,0,0">
+                        <ContentControl Focusable="False" HorizontalAlignment="Right">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding [IqamaAsrByTime]}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                            <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [IqamaAsr]}"/>
+                        </ContentControl>
+                        <TextBox Width="88" Padding="4,5" TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Right" MaxLength="8"
+                                 Visibility="{Binding [IqamaAsrByTime], Converter={StaticResource ShowIfTrue}}"
+                                 ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
+                                 Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaAsrAt]}"/>
+                    </Grid>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Header="Maghrib">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqMaghrib" Content="Countdown" IsChecked="{Binding [IqamaMaghribByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqMaghrib" Content="Time" IsChecked="{Binding [IqamaMaghribByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
+                    <Grid Width="128" Margin="8,0,0,0">
+                        <ContentControl Focusable="False" HorizontalAlignment="Right">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding [IqamaMaghribByTime]}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                            <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [IqamaMaghrib]}"/>
+                        </ContentControl>
+                        <TextBox Width="88" Padding="4,5" TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Right" MaxLength="8"
+                                 Visibility="{Binding [IqamaMaghribByTime], Converter={StaticResource ShowIfTrue}}"
+                                 ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
+                                 Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaMaghribAt]}"/>
+                    </Grid>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Header="Isha">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqIsha" Content="Countdown" IsChecked="{Binding [IqamaIshaByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="iqIsha" Content="Time" IsChecked="{Binding [IqamaIshaByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
+                    <Grid Width="128" Margin="8,0,0,0">
+                        <ContentControl Focusable="False" HorizontalAlignment="Right">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding [IqamaIshaByTime]}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                            <ui:Stepper Minimum="0" Maximum="60" Value="{Binding [IqamaIsha]}"/>
+                        </ContentControl>
+                        <TextBox Width="88" Padding="4,5" TextAlignment="Center" VerticalAlignment="Center" HorizontalAlignment="Right" MaxLength="8"
+                                 Visibility="{Binding [IqamaIshaByTime], Converter={StaticResource ShowIfTrue}}"
+                                 ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
+                                 Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaIshaAt]}"/>
+                    </Grid>
+                </StackPanel>
+            </ui:SettingRow>
+
+            <!-- ============ Location ============ -->
+            <TextBlock Text="Location" Style="{StaticResource SectionHeader}"/>
+            <ui:SettingRow Glyph="&#xE707;" Header="Show location in the panel">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [ShowLocation]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE81D;" Header="Detect my location" x:Name="detectRow"
+                           Description="Uses Windows location and OpenStreetMap to name your area. Prayer times always use the Bahrain timetable.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [DetectLocation]}"/>
+            </ui:SettingRow>
+
+            <!-- ============ Appearance ============ -->
+            <TextBlock Text="Appearance" Style="{StaticResource SectionHeader}"/>
+            <ui:SettingRow Glyph="&#xE790;" Header="Theme" Description="System follows your Windows light or dark mode.">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="theme" Content="System" IsChecked="{Binding [Theme], Converter={StaticResource Match}, ConverterParameter=System}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="theme" Content="Light" IsChecked="{Binding [Theme], Converter={StaticResource Match}, ConverterParameter=Light}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="theme" Content="Dark" IsChecked="{Binding [Theme], Converter={StaticResource Match}, ConverterParameter=Dark}"/>
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE2B1;" Header="Accent colour" x:Name="accentRow">
+                <StackPanel x:Name="swatches" Orientation="Horizontal"/>
+            </ui:SettingRow>
+
+            <!-- ============ About ============ -->
+            <TextBlock Text="About" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="aboutIcon" Width="32" Height="32" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="versionText" Style="{StaticResource BodyStrong}"/>
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" Text="Timetable: Bahrain and Al Zubarah timings via pray.bh."/>
+                        <TextBlock x:Name="updateStatus" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button x:Name="updateButton" Grid.Column="2" VerticalAlignment="Center" Content="Check for updates" Click="CheckUpdates_Click"/>
+                </Grid>
+            </Border>
+            <ui:SettingRow Glyph="&#xE895;" Header="Check for updates automatically" Description="Once a day, from the project's GitHub releases.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [CheckUpdates]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE82D;" Header="How prayer times are set" Description="The Learn page on GitHub: angles, Asr method, and the timetable source.">
+                <Button Content="Open" Click="Learn_Click"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE9F9;" Header="Logging" Description="Writes a daily log file for troubleshooting. Kept for 14 days.">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Open folder" Margin="0,0,16,0" Click="OpenLogs_Click"/>
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [EnableLogs]}"/>
+                </StackPanel>
+            </ui:SettingRow>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

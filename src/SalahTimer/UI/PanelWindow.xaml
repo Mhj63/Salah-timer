@@ -1,0 +1,125 @@
+<Window x:Class="SalahTimer.UI.PanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Salah timer" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        SizeToContent="WidthAndHeight" FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource Text}"
+        UseLayoutRounding="True" ShowActivated="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="-1" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="RowName" TargetType="TextBlock" BasedOn="{StaticResource Body}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="Past">
+                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Next">
+                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Current">
+                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Border Padding="16,14,16,14" Width="300">
+        <StackPanel>
+            <!-- Header -->
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image x:Name="appIcon" Width="16" Height="16" Margin="0,0,8,0"/>
+                    <TextBlock Text="Salah timer" Style="{StaticResource Caption}" Foreground="{DynamicResource Text}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,-6,-8,0">
+                    <Button Style="{StaticResource IconButton}" ToolTip="Settings" Click="Settings_Click">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Date block -->
+            <TextBlock Text="{Binding WeekdayText}" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+            <TextBlock Text="{Binding HijriText}" Style="{StaticResource Subtitle}" FontSize="18" Margin="0,2,0,0"/>
+            <TextBlock Text="{Binding GregorianText}" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+            <StackPanel x:Name="locationRow" Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE707;" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,6,0"/>
+                <TextBlock Text="{Binding LocationText}" Style="{StaticResource Caption}"/>
+            </StackPanel>
+
+            <Border Height="1" Background="{DynamicResource Divider}" Margin="0,12,0,8"/>
+
+            <!-- Prayer rows -->
+            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="row" CornerRadius="4" Padding="10,7" Margin="-10,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="26"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock x:Name="glyph" Style="{StaticResource Icon}" FontSize="14" Text="&#xE823;" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource RowName}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding TimeText}" Style="{StaticResource RowName}" Typography.NumeralAlignment="Tabular"
+                                           HorizontalAlignment="Right"/>
+
+                                <!-- Iqama 2:52 PM          Countdown 25 min -->
+                                <TextBlock x:Name="iqama" Grid.Row="1" Grid.Column="1" Text="{Binding IqamaText}" Style="{StaticResource Caption}" FontSize="11" Margin="0,1,0,0"/>
+                                <TextBlock x:Name="iqamaMin" Grid.Row="1" Grid.Column="2" Text="{Binding IqamaMinutesText}" Style="{StaticResource Caption}" FontSize="11" Margin="12,1,0,0"
+                                           HorizontalAlignment="Right"/>
+
+                                <!-- Adhan in 01:23  ->  Iqama in 00:14 -->
+                                <TextBlock x:Name="live" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding LiveText}" Style="{StaticResource Caption}"
+                                           FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Margin="0,3,0,0"
+                                           Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
+                            </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                <Setter TargetName="row" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IqamaText}" Value="">
+                                <Setter TargetName="iqama" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="iqamaMin" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding LiveText}" Value="">
+                                <Setter TargetName="live" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsShuruq}" Value="True">
+                                <Setter TargetName="glyph" Property="Text" Value="&#xE706;"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Past">
+                                <Setter TargetName="glyph" Property="Text" Value="&#xE73E;"/>
+                                <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource TextTertiary}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Next">
+                                <Setter TargetName="row" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                <Setter TargetName="glyph" Property="Text" Value="&#xE916;"/>
+                                <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource Accent}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Current">
+                                <Setter TargetName="row" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                <Setter TargetName="glyph" Property="Text" Value="&#xEA8F;"/>
+                                <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource Accent}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Timing note -->
+            <TextBlock x:Name="schoolNote" Style="{StaticResource Caption}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</Window>

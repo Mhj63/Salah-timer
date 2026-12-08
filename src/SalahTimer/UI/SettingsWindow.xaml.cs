@@ -1,0 +1,176 @@
+using System;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using SalahTimer.Core;
+
+namespace SalahTimer.UI
+{
+    public partial class SettingsWindow : Window
+    {
+        private readonly SettingsProxy proxy = new SettingsProxy();
+
+        public SettingsWindow()
+        {
+            InitializeComponent();
+            DataContext = proxy;
+            Icon = App.IconImage;
+            aboutIcon.Source = App.IconImage;
+            versionText.Text = $"Salah timer {AppInfo.VersionText}";
+            updateStatus.Text = AppInfo.RepoConfigured ? "" : "Update source not configured in this build.";
+            updateButton.IsEnabled = AppInfo.RepoConfigured;
+
+            BuildSwatches();
+            UpdateLocationText();
+            UpdateSoundText();
+
+            SourceInitialized += (s, e) => Theme.StyleWindow(this, transient: false);
+            Theme.Changed += OnThemeChanged;
+            Settings.Changed += UpdateLocationText;
+            Settings.Changed += UpdateSoundText;
+            Closed += (s, e) =>
+            {
+                Theme.Changed -= OnThemeChanged;
+                Settings.Changed -= UpdateLocationText;
+                Settings.Changed -= UpdateSoundText;
+            };
+        }
+
+        // Enter saves a typed time (otherwise it saves when the box loses focus).
+        private void TimeBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter) ((TextBox)sender).GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            (System.Windows.Input.Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            base.OnClosing(e);
+        }
+
+        // WPF scrolls a full step for every wheel message, however small. Touchpads send many small
+        // ones, so scale by the actual delta. A mouse notch (120) still moves 48 px as before.
+        private void Scroller_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+        {
+            e.Handled = true;
+            scroller.ScrollToVerticalOffset(scroller.VerticalOffset - e.Delta * 0.4);
+            scroller.UpdateLayout();
+        }
+
+        private void OnThemeChanged() => Theme.StyleWindow(this, transient: false);
+
+        private void UpdateLocationText()
+        {
+            var s = Settings.Current;
+            string status = !s.DetectLocation ? "Off: the panel shows Bahrain."
+                : string.IsNullOrEmpty(s.DetectedLocation) ? "On: looking up your location..."
+                : "Detected: " + s.DetectedLocation;
+            detectRow.Description = "Uses Windows location and OpenStreetMap to name your area. Prayer times always use the Bahrain timetable.\n" + status;
+        }
+
+        private void BuildSwatches()
+        {
+            var conv = (MatchConverter)Resources["Match"];
+            foreach (var (name, hex) in Theme.Accents)
+            {
+                var rb = new RadioButton
+                {
+                    Style = (Style)FindResource("Swatch"),
+                    GroupName = "accent",
+                    ToolTip = name,
+                };
+                if (hex == null)
+                {
+                    // "Windows accent": a split swatch hint
+                    rb.Background = new LinearGradientBrush(Color.FromRgb(0x00, 0x67, 0xC0), Color.FromRgb(0x10, 0x7C, 0x10), 45);
+                }
+                else rb.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+
+                rb.SetBinding(RadioButton.IsCheckedProperty, new Binding("[Accent]")
+                {
+                    Converter = conv,
+                    ConverterParameter = hex ?? "",
+                    Mode = BindingMode.TwoWay,
+                });
+                swatches.Children.Add(rb);
+            }
+        }
+
+        // Play, or stop if a long custom file is still playing.
+        private void TestSound_Click(object sender, RoutedEventArgs e)
+        {
+            if (Sound.IsPlayingFile) Sound.Stop();
+            else Sound.PlayAlert(adhanTime: true, force: true);
+        }
+
+        private void UpdateSoundText()
+        {
+            var p = Settings.Current.CustomSoundPath;
+            customSoundRow.Description = string.IsNullOrEmpty(p) ? "No file chosen. Pick an MP3 or WAV."
+                : System.IO.File.Exists(p) ? System.IO.Path.GetFileName(p)
+                : System.IO.Path.GetFileName(p) + " (file not found, the app chime plays instead)";
+        }
+
+        private void BrowseSound_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Choose an alert sound",
+                Filter = "Audio files (*.mp3;*.wav;*.wma;*.m4a)|*.mp3;*.wav;*.wma;*.m4a|All files (*.*)|*.*",
+            };
+            var cur = Settings.Current.CustomSoundPath;
+            if (!string.IsNullOrEmpty(cur) && System.IO.File.Exists(cur)) dlg.InitialDirectory = System.IO.Path.GetDirectoryName(cur);
+            if (dlg.ShowDialog(this) != true) return;
+
+            Sound.Stop();
+            Settings.Current.CustomSoundPath = dlg.FileName;
+            Settings.Current.Sound = AlertSound.Custom;
+            Settings.Save();
+            proxy.Refresh();
+            Sound.PlayAlert(adhanTime: true, force: true);
+        }
+
+        private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            updateButton.IsEnabled = false;
+            updateStatus.Text = "Checking...";
+            try
+            {
+                var u = await Online.CheckForUpdateAsync();
+                Settings.Current.LastUpdateCheck = DateTime.Now;
+                Settings.Save();
+                if (u == null) updateStatus.Text = "You have the latest version.";
+                else
+                {
+                    updateStatus.Text = $"Version {u.Version} is available.";
+                    App.Instance.ShowUpdateNotice(u);
+                }
+            }
+            catch (Exception ex)
+            {
+                updateStatus.Text = "Couldn't check for updates. Check your internet connection.";
+                Log.Error("Manual update check failed", ex);
+            }
+            finally
+            {
+                updateButton.IsEnabled = true;
+            }
+        }
+
+        private void Learn_Click(object sender, RoutedEventArgs e)
+        {
+            if (AppInfo.RepoConfigured) Open(AppInfo.LearnUrl);
+            else MessageBox.Show(this, "The GitHub repository isn't set in this build yet, so the Learn page can't open.", "Salah timer");
+        }
+
+        private void OpenLogs_Click(object sender, RoutedEventArgs e) => Open(AppInfo.LogDir);
+
+        private static void Open(string target)
+        {
+            try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+            catch (Exception ex) { Log.Error("Opening " + target + " failed", ex); }
+        }
+    }
+}

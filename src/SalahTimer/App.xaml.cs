@@ -1,0 +1,391 @@
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using SalahTimer.Core;
+using SalahTimer.Taskbar;
+using SalahTimer.UI;
+using WinForms = System.Windows.Forms;
+
+namespace SalahTimer
+{
+    public partial class App : Application
+    {
+        private const string MutexName = "Local\\SalahTimer.SingleInstance";
+        private const string ShowEventName = "Local\\SalahTimer.ShowPanel";
+
+        public static App Instance => (App)Current;
+        public static ImageSource IconImage { get; private set; }
+
+        private Mutex mutex;
+        private EventWaitHandle showEvent;
+        private PrayerModel model;
+        private TaskbarWidget widget;
+        private bool widgetHidden;
+        private WinForms.NotifyIcon tray;
+        private WinForms.ToolStripMenuItem trayShowHide;
+        private DispatcherTimer timer;
+        private int tickCount;
+        private HwndSource messageWindow;
+        private uint taskbarCreatedMsg;
+
+        private PanelWindow panel;
+        private DateTime panelClosedAt;
+        private SettingsWindow settingsWindow;
+        private NotificationWindow notification;
+        private bool lastDetectLocation;
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            // --- Single instance: a second launch just opens the panel of the running one.
+            mutex = new Mutex(true, MutexName, out bool isFirst);
+            if (!isFirst)
+            {
+                try { EventWaitHandle.OpenExisting(ShowEventName).Set(); } catch { }
+                Shutdown();
+                return;
+            }
+            showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            new Thread(() =>
+            {
+                while (showEvent.WaitOne()) Dispatcher.BeginInvoke(new Action(() => OpenPanel()));
+            }) { IsBackground = true }.Start();
+
+            base.OnStartup(e);
+
+            DispatcherUnhandledException += (s, ex) =>
+            {
+                Log.Error("Unhandled UI exception", ex.Exception);
+                ex.Handled = true;
+            };
+            AppDomain.CurrentDomain.UnhandledException += (s, ex) => Log.Error("Unhandled exception", ex.ExceptionObject as Exception);
+
+            WinForms.Application.EnableVisualStyles(); // modern tray menu rendering
+            Settings.Load();
+            Log.Prune();
+            Log.Info($"Salah timer {AppInfo.VersionText} starting on Windows build {Native.WindowsBuild}");
+            Theme.Initialize();
+            IconImage = LoadIconImage();
+
+            model = new PrayerModel();
+            model.Reminder += OnReminder;
+            model.AdhanEntered += OnAdhan;
+            model.AlertCleared += CloseNotification;
+            model.Tick();
+
+            CreateTray();
+            CreateMessageWindow();
+            EnsureWidget();
+
+            timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += Timer_Tick;
+            timer.Start();
+
+            lastDetectLocation = Settings.Current.DetectLocation;
+            Settings.Changed += OnSettingsChanged;
+
+            Dispatcher.BeginInvoke(new Action(FirstRunPrompt), DispatcherPriority.ApplicationIdle);
+            _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(t => Dispatcher.BeginInvoke(new Action(BackgroundChecks)));
+        }
+
+        // --- Clock -------------------------------------------------------------
+
+        private void Timer_Tick(object sender, EventArgs e)
+        {
+            try { model.Tick(); }
+            catch (Exception ex) { Log.Error("Tick failed", ex); }
+
+            // Every 2 s: keep the widget positioned (tray width changes) and alive (Explorer restarts).
+            if (++tickCount % 2 == 0) EnsureWidget();
+        }
+
+        private void EnsureWidget()
+        {
+            if (widgetHidden) return;
+            if (widget != null && widget.IsAlive)
+            {
+                widget.UpdatePosition();
+                return;
+            }
+
+            widget?.Dispose();
+            widget = TaskbarWidget.TryCreate(model);
+            if (widget != null)
+            {
+                widget.View.Clicked += () => TogglePanel();
+                widget.View.RightClicked += p => ShowWidgetMenu();
+            }
+        }
+
+        // --- Panel and windows -------------------------------------------------------
+
+        private Rect? WidgetBounds() => widget != null && widget.IsAlive ? widget.ScreenBounds() : (Rect?)null;
+
+        public void TogglePanel()
+        {
+            // Clicking the widget while the panel is open closes it. If the click itself just
+            // deactivated (closed) the panel, don't reopen it straight away.
+            if (panel != null) { panel.Close(); return; }
+            if ((DateTime.Now - panelClosedAt).TotalMilliseconds < 300) return;
+            OpenPanel();
+        }
+
+        public void OpenPanel()
+        {
+            if (panel != null) { panel.Activate(); return; }
+            panel = new PanelWindow(model, WidgetBounds);
+            panel.Closed += (s, e) => { panel = null; panelClosedAt = DateTime.Now; };
+            panel.Show();
+            panel.Activate();
+        }
+
+        public void ShowSettings()
+        {
+            if (settingsWindow == null)
+            {
+                settingsWindow = new SettingsWindow();
+                settingsWindow.Closed += (s, e) => settingsWindow = null;
+                settingsWindow.Show();
+            }
+            Bring(settingsWindow);
+        }
+
+        private static void Bring(Window w)
+        {
+            if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+            w.Activate();
+        }
+
+        // --- Alerts --------------------------------------------------------------
+
+        private void OnReminder(PrayerRow p)
+        {
+            int mins = (int)Math.Ceiling((p.Time - Clock.Now).TotalMinutes);
+            var body = $"Adhan at {Formats.Time(p.Time)}" + (p.Iqama.HasValue ? $" · Iqama {Formats.Time(p.Iqama.Value)}" : "");
+            ShowAlert(false, $"{p.Name} in {mins} minute{(mins == 1 ? "" : "s")}", body, "");
+        }
+
+        private void OnAdhan(PrayerRow p)
+        {
+            var body = $"Adhan {Formats.Time(p.Time)}" + (p.Iqama.HasValue ? $" · Iqama {Formats.Time(p.Iqama.Value)}" : "");
+            ShowAlert(true, $"It's time for {p.Name}", body, "");
+        }
+
+        private void ShowAlert(bool adhanTime, string title, string body, string glyph)
+        {
+            CloseNotification();
+            Sound.PlayAlert(adhanTime);
+            // The adhan recording is long, so it always gets a pop-up: OK is how you stop it.
+            if (!Settings.Current.ShowPopups && !(adhanTime && Sound.IsPlayingFile)) return;
+
+            notification = new NotificationWindow(title, body, glyph);
+            notification.Acknowledged += () =>
+            {
+                Sound.Stop();
+                model.Dismiss();
+            };
+            notification.Closed += (s, e) => { if (ReferenceEquals(notification, s)) notification = null; };
+            notification.Show();
+        }
+
+        private void CloseNotification()
+        {
+            Sound.Stop();
+            var n = notification;
+            notification = null;
+            n?.Close();
+        }
+
+        // --- First run, updates, location ----------------------------------------
+
+        private void FirstRunPrompt()
+        {
+            if (Settings.Current.StartupAsked) return;
+            var r = MessageBox.Show(
+                "Start Salah timer automatically when you sign in to Windows?\n\nYou can change this later in Settings.",
+                "Salah timer", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+            StartupRegistry.Set(r == MessageBoxResult.Yes);
+            Settings.Current.StartupAsked = true;
+            Settings.Save();
+        }
+
+        private async void BackgroundChecks()
+        {
+            var s = Settings.Current;
+            if (s.DetectLocation) DetectLocation();
+
+            if (s.CheckUpdates && AppInfo.RepoConfigured && (DateTime.Now - s.LastUpdateCheck).TotalHours >= 24)
+            {
+                try
+                {
+                    var u = await Online.CheckForUpdateAsync();
+                    s.LastUpdateCheck = DateTime.Now;
+                    Settings.Save();
+                    if (u != null) ShowUpdateNotice(u);
+                }
+                catch (Exception ex) { Log.Warn("Update check failed: " + ex.Message); }
+            }
+
+            // Release start-up memory; the app idles at a much smaller working set afterwards.
+            try { Native.EmptyWorkingSet(Process.GetCurrentProcess().Handle); } catch { }
+        }
+
+        internal void ShowUpdateNotice(Online.UpdateInfo u)
+        {
+            var r = MessageBox.Show($"Salah timer {u.Version} is available. You have {AppInfo.VersionText}.\n\nOpen the download page?",
+                "Salah timer update", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (r == MessageBoxResult.Yes)
+            {
+                try { Process.Start(new ProcessStartInfo(u.Url) { UseShellExecute = true }); } catch { }
+            }
+        }
+
+        private void OnSettingsChanged()
+        {
+            var s = Settings.Current;
+            if (s.DetectLocation && !lastDetectLocation) DetectLocation();
+            lastDetectLocation = s.DetectLocation;
+            model.Tick();
+            widget?.UpdatePosition();
+        }
+
+        private async void DetectLocation()
+        {
+            try
+            {
+                var place = await Online.DetectLocationAsync();
+                if (place != null && place != Settings.Current.DetectedLocation)
+                {
+                    Settings.Current.DetectedLocation = place;
+                    Settings.Save();
+                }
+                Log.Info("Location: " + (place ?? "unavailable"));
+            }
+            catch (Exception ex) { Log.Warn("Location detection failed: " + ex.Message); }
+        }
+
+        // --- Tray icon and menus ------------------------------------------------------
+
+        private void CreateTray()
+        {
+            var menu = new WinForms.ContextMenuStrip();
+            menu.Items.Add("Open", null, (s, e) => OpenPanel());
+            menu.Items.Add("Settings", null, (s, e) => ShowSettings());
+            menu.Items.Add(new WinForms.ToolStripSeparator());
+            trayShowHide = new WinForms.ToolStripMenuItem("Hide widget", null, (s, e) => ToggleWidget());
+            menu.Items.Add(trayShowHide);
+            menu.Items.Add("Move widget", null, (s, e) => widget?.BeginDrag());
+            menu.Items.Add("Reset widget position", null, (s, e) => widget?.ResetPosition());
+            menu.Items.Add(new WinForms.ToolStripSeparator());
+            menu.Items.Add("Exit", null, (s, e) => Quit());
+
+            System.Drawing.Icon icon;
+            using (var st = typeof(App).Assembly.GetManifestResourceStream("SalahTimer.app.ico"))
+                icon = new System.Drawing.Icon(st, WinForms.SystemInformation.SmallIconSize);
+
+            tray = new WinForms.NotifyIcon
+            {
+                Icon = icon,
+                Text = "Salah timer",
+                ContextMenuStrip = menu,
+                Visible = true,
+            };
+            tray.MouseClick += (s, e) => { if (e.Button == WinForms.MouseButtons.Left) ShowSettings(); };
+            tray.MouseMove += (s, e) =>
+            {
+                var t = $"Salah timer\n{model.WidgetName} {model.WidgetTime} · {model.WidgetLabel} {model.WidgetValue}";
+                tray.Text = t.Length > 63 ? t.Substring(0, 63) : t;
+            };
+        }
+
+        private void ShowWidgetMenu()
+        {
+            var m = new ContextMenu();
+            m.Items.Add(Item("Open", OpenPanel));
+            m.Items.Add(Item("Settings", ShowSettings));
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Move widget", () => widget?.BeginDrag()));
+            m.Items.Add(Item("Reset widget position", () => widget?.ResetPosition()));
+            m.Items.Add(Item("Hide widget", ToggleWidget));
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Exit", Quit));
+            m.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            m.IsOpen = true;
+        }
+
+        private static MenuItem Item(string header, Action a)
+        {
+            var mi = new MenuItem { Header = header };
+            mi.Click += (s, e) => a();
+            return mi;
+        }
+
+        private void ToggleWidget()
+        {
+            widgetHidden = !widgetHidden;
+            if (widgetHidden)
+            {
+                widget?.Dispose();
+                widget = null;
+                tray.ShowBalloonTip(3000, "Salah timer", "The widget is hidden. Salah timer keeps running in the system tray.", WinForms.ToolTipIcon.None);
+            }
+            else EnsureWidget();
+            trayShowHide.Text = widgetHidden ? "Show widget" : "Hide widget";
+            Log.Info("Widget hidden: " + widgetHidden);
+        }
+
+        /// <summary>Hidden window that hears "TaskbarCreated" (Explorer restarted) so the widget is re-injected at once.</summary>
+        private void CreateMessageWindow()
+        {
+            taskbarCreatedMsg = Native.RegisterWindowMessage("TaskbarCreated");
+            messageWindow = new HwndSource(new HwndSourceParameters("SalahTimerMessages") { Width = 0, Height = 0, WindowStyle = 0 });
+            messageWindow.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+            {
+                if ((uint)msg == taskbarCreatedMsg)
+                {
+                    Log.Info("Taskbar re-created (Explorer restarted)");
+                    widget?.Dispose();
+                    widget = null;
+                    Dispatcher.BeginInvoke(new Action(EnsureWidget), DispatcherPriority.Background);
+                }
+                return IntPtr.Zero;
+            });
+        }
+
+        private static ImageSource LoadIconImage()
+        {
+            using (var st = typeof(App).Assembly.GetManifestResourceStream("SalahTimer.app.ico"))
+            {
+                var dec = new IconBitmapDecoder(st, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                BitmapFrame best = dec.Frames[0];
+                foreach (var f in dec.Frames) if (f.PixelWidth == 32) best = f;
+                best.Freeze();
+                return best;
+            }
+        }
+
+        public void Quit()
+        {
+            Log.Info("Exiting");
+            timer?.Stop();
+            CloseNotification();
+            widget?.Dispose();
+            if (tray != null) { tray.Visible = false; tray.Dispose(); }
+            messageWindow?.Dispose();
+            Shutdown();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            if (tray != null) tray.Visible = false;
+            try { mutex?.ReleaseMutex(); } catch { }
+            base.OnExit(e);
+        }
+    }
+}
