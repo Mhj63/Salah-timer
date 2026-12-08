@@ -4,6 +4,7 @@
 <h1 align="center">Salah timer</h1>
 <p align="center">Bahrain prayer times on your Windows taskbar.</p>
 <p align="center"><a href="../../releases/latest"><b>Download for Windows 10 and 11</b></a></p>
+<p align="center"><img src="docs/images/panel.png" width="300" alt="Salah timer panel with today's prayer and iqama times"></p>
 
 ## Features
 
@@ -27,6 +28,8 @@ The app isn't code-signed yet. If Windows says **"Windows protected your PC"**, 
 
 ### The widget and the panel
 
+<img src="docs/images/widget.png" width="134" alt="Taskbar widget showing Fajr and the time left">
+
 | Do this | To get |
 |---|---|
 | Look at the widget | Next prayer, its time, and "After" with the time left |
@@ -38,6 +41,8 @@ On a centred Windows 11 taskbar the widget sits at the far left, otherwise next 
 
 ### Iqama
 
+<img src="docs/images/settings-iqama.png" width="420" alt="Iqama settings with a Countdown or Time switch for each prayer">
+
 In **Settings > Iqama**, each prayer has its own switch:
 
 - **Countdown** (default): set the minutes after the adhan. Defaults are Fajr 25, Dhuhr 20, Asr 25, Maghrib 10, Isha 20.
@@ -46,6 +51,10 @@ In **Settings > Iqama**, each prayer has its own switch:
 After the adhan, the widget counts down to the iqama.
 
 ### Alerts and sounds
+
+<img src="docs/images/notification.png" width="364" alt="Reminder notification with an OK button">
+
+<img src="docs/images/settings-alerts.png" width="420" alt="Alert settings">
 
 In **Settings > Alerts**:
 
