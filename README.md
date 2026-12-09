@@ -73,7 +73,7 @@ Use the [report page](https://mhj63.github.io/Salah-timer/), or **Settings > Abo
 
 ## Settings and uninstall
 
-Settings are saved in `%AppData%\Salah timer`. To uninstall, turn off **Start with Windows**, exit from the tray menu, then delete the exe and that folder.
+Settings are saved in `%AppData%\Salah timer`. To uninstall, use **Settings > Apps > Installed apps > Salah timer > Uninstall**. You can choose a **full wipe**, which also deletes your settings, logs, the Start with Windows entry and the downloaded setup file, or a **normal uninstall**, which keeps your settings. If you use the plain exe, turn off **Start with Windows**, exit from the tray menu, then delete the exe and that folder.
 
 ## Privacy
 
@@ -88,7 +88,7 @@ cd src\SalahTimer
 dotnet build -c Release
 ```
 
-The exe is written to `bin\Release\net48`. How the timetable was checked is in [docs/LEARN.md](docs/LEARN.md).
+The exe is written to `bin\Release\net48`. The installer is built from `installer\SalahTimer.iss` with [Inno Setup](https://jrsoftware.org/isinfo.php). How the timetable was checked is in [docs/LEARN.md](docs/LEARN.md).
 
 ## Licence and credits
 
