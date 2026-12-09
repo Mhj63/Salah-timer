@@ -1,6 +1,6 @@
 ﻿; Salah timer installer. Build: ISCC.exe installer\SalahTimer.iss  (build the app in Release first)
 #define AppName "Salah timer"
-#define AppVersion "0.1.3"
+#define AppVersion "0.1.4"
 #define AppExe "SalahTimer.exe"
 
 [Setup]

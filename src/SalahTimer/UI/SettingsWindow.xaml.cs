@@ -92,7 +92,7 @@ namespace SalahTimer.UI
                 if (hex == null)
                 {
                     // "Windows accent": a split swatch hint
-                    rb.Background = new LinearGradientBrush(Color.FromRgb(0x00, 0x67, 0xC0), Color.FromRgb(0x10, 0x7C, 0x10), 45);
+                    rb.Background = new SolidColorBrush(Color.FromRgb(0x59, 0xA7, 0xE3)); // shown as solid blue; it still follows the Windows accent
                 }
                 else rb.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 
@@ -134,7 +134,7 @@ namespace SalahTimer.UI
             syncingAccent = true;
             customSwatch.Background = custom != null
                 ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(custom))
-                : new LinearGradientBrush(Color.FromRgb(0xC4, 0x2B, 0x1C), Color.FromRgb(0x00, 0x67, 0xC0), 45);
+                : new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80)); // greyed out until a custom colour is set
             customSwatch.ToolTip = custom != null ? "Custom: " + custom : "Custom: type a colour below";
             customSwatch.IsChecked = s.Accent != null && !Settings.IsFixedAccent(s.Accent);
             syncingAccent = false;

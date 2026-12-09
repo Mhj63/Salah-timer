@@ -22,7 +22,7 @@
 
 ### Install and first run
 
-1. Download `SalahTimer-Setup-0.1.3.exe` from [Releases](../../releases/latest) and run it.
+1. Download `SalahTimer-Setup-0.1.4.exe` from [Releases](../../releases/latest) and run it.
 2. Follow the steps. It installs to `Program Files` and adds a Start menu shortcut.
 3. Open Salah timer. It asks once whether to start with Windows.
 
