@@ -27,18 +27,21 @@ namespace SalahTimer.UI
             UpdateLocationText();
             UpdateSoundText();
             UpdateHotkeyText();
+            UpdateAccentText();
 
             SourceInitialized += (s, e) => Theme.StyleWindow(this, transient: false);
             Theme.Changed += OnThemeChanged;
             Settings.Changed += UpdateLocationText;
             Settings.Changed += UpdateSoundText;
             Settings.Changed += UpdateHotkeyText;
+            Settings.Changed += UpdateAccentText;
             Closed += (s, e) =>
             {
                 Theme.Changed -= OnThemeChanged;
                 Settings.Changed -= UpdateLocationText;
                 Settings.Changed -= UpdateSoundText;
                 Settings.Changed -= UpdateHotkeyText;
+                Settings.Changed -= UpdateAccentText;
                 if (recording) App.Instance.ResumeHotkey();
             };
         }
@@ -102,6 +105,41 @@ namespace SalahTimer.UI
                 swatches.Children.Add(rb);
             }
         }
+
+        // --- Custom accent colour ----------------------------------------------------
+
+        private string accentError;
+
+        private void UpdateAccentText()
+        {
+            var a = Settings.Current.Accent;
+            if (!hexBox.IsKeyboardFocused) hexBox.Text = a ?? "";
+            accentRow.Description = accentError ?? (a == null ? "Following your Windows accent colour." : "Using " + a + ".");
+        }
+
+        private void ApplyHex()
+        {
+            var text = hexBox.Text.Trim();
+            if (text.Length == 0) { accentError = null; UpdateAccentText(); return; }
+            if (!text.StartsWith("#")) text = "#" + text;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(text, "^#[0-9A-Fa-f]{6}$"))
+            {
+                accentError = "\"" + hexBox.Text.Trim() + "\" isn't a colour. Use six hex digits, like #0F7B6C.";
+                UpdateAccentText();
+                return;
+            }
+            accentError = null;
+            Settings.Current.Accent = text.ToUpperInvariant();
+            Settings.Save();
+            proxy.Refresh();
+        }
+
+        private void HexBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) { ApplyHex(); e.Handled = true; }
+        }
+
+        private void HexBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => ApplyHex();
 
         // --- Keyboard shortcut recorder --------------------------------------------
 
@@ -173,6 +211,7 @@ namespace SalahTimer.UI
             hotkeyMessage = message;
             App.Instance.ResumeHotkey();
             UpdateHotkeyText();
+            UpdateAccentText();
         }
 
         private void HotkeyReset_Click(object sender, RoutedEventArgs e)
@@ -182,6 +221,7 @@ namespace SalahTimer.UI
             if (!App.Instance.TrySetHotkey(Hotkey.DefaultModifiers, Hotkey.DefaultKey))
                 hotkeyMessage = "Ctrl + Alt + S is already used by another app. Click the shortcut to record a different one.";
             UpdateHotkeyText();
+            UpdateAccentText();
         }
 
         private static int CurrentModifiers()
@@ -228,8 +268,19 @@ namespace SalahTimer.UI
             Sound.PlayAlert(adhanTime: true, force: true);
         }
 
+        private Online.UpdateInfo pendingUpdate;
+
+        // First press checks. If a newer version exists the button becomes "Update now", and pressing it installs.
         private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
         {
+            if (pendingUpdate != null)
+            {
+                updateButton.IsEnabled = false;
+                updateStatus.Text = $"Downloading version {pendingUpdate.Version}. Salah timer will restart when it's done.";
+                App.Instance.InstallUpdate(pendingUpdate);
+                return;
+            }
+
             updateButton.IsEnabled = false;
             updateStatus.Text = "Checking...";
             try
@@ -237,11 +288,20 @@ namespace SalahTimer.UI
                 var u = await Online.CheckForUpdateAsync();
                 Settings.Current.LastUpdateCheck = DateTime.Now;
                 Settings.Save();
-                if (u == null) updateStatus.Text = "You have the latest version.";
+                if (u == null)
+                {
+                    updateStatus.Text = "You have the latest version.";
+                }
+                else if (u.Setup == null && u.Portable == null)
+                {
+                    updateStatus.Text = $"Version {u.Version} is available on the download page.";
+                    Open(u.Url);
+                }
                 else
                 {
-                    updateStatus.Text = $"Version {u.Version} is available.";
-                    App.Instance.ShowUpdateNotice(u);
+                    pendingUpdate = u;
+                    updateStatus.Text = $"Version {u.Version} is available. You have {AppInfo.VersionText}.";
+                    updateButton.Content = "Update now";
                 }
             }
             catch (Exception ex)
@@ -254,7 +314,6 @@ namespace SalahTimer.UI
                 updateButton.IsEnabled = true;
             }
         }
-
         private void Learn_Click(object sender, RoutedEventArgs e)
         {
             if (AppInfo.RepoConfigured) Open(AppInfo.LearnUrl);

@@ -241,7 +241,7 @@ namespace SalahTimer
                     var u = await Online.CheckForUpdateAsync();
                     s.LastUpdateCheck = DateTime.Now;
                     Settings.Save();
-                    if (u != null) ShowUpdateNotice(u);
+                    if (u != null) AnnounceUpdate(u);
                 }
                 catch (Exception ex) { Log.Warn("Update check failed: " + ex.Message); }
             }
@@ -252,19 +252,22 @@ namespace SalahTimer
 
         private bool updating;
 
-        internal void ShowUpdateNotice(Online.UpdateInfo u)
+        // The daily check only tells you; updating happens when you press the button in Settings.
+        private void AnnounceUpdate(Online.UpdateInfo u)
         {
-            if (updating) return;
-            bool canAuto = u.Setup != null || u.Portable != null;
-            var text = $"Salah timer {u.Version} is available. You have {AppInfo.VersionText}.\n\n" +
-                       (canAuto ? "Update now? It downloads, installs and reopens by itself." : "Open the download page?");
-            var r = MessageBox.Show(text, "Salah timer update", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (r != MessageBoxResult.Yes) return;
-            if (canAuto) InstallUpdate(u);
-            else OpenUrl(u.Url);
+            tray.BalloonTipClicked -= OnUpdateBalloonClicked;
+            tray.BalloonTipClicked += OnUpdateBalloonClicked;
+            tray.ShowBalloonTip(8000, "Salah timer " + u.Version + " is available",
+                "Open Settings > About and press Update now.", WinForms.ToolTipIcon.None);
         }
 
-        private async void InstallUpdate(Online.UpdateInfo u)
+        private void OnUpdateBalloonClicked(object sender, EventArgs e)
+        {
+            tray.BalloonTipClicked -= OnUpdateBalloonClicked;
+            ShowSettings();
+        }
+
+        internal async void InstallUpdate(Online.UpdateInfo u)
         {
             updating = true;
             tray.ShowBalloonTip(4000, "Salah timer", $"Downloading version {u.Version}...", WinForms.ToolTipIcon.None);
