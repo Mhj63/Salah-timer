@@ -28,6 +28,13 @@ button{width:100%;font-family:inherit;font-size:15px;font-weight:600;background:
 button:hover{filter:brightness(1.08)}
 button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .note{font-size:13px;margin-top:12px}
+.status{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:20px;color:var(--text)}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.check{width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font-size:24px;font-weight:700;margin-bottom:18px}
+.links{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -38,6 +45,7 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
     <a href="https://github.com/Mhj63/Salah-timer/releases/latest">Download</a>
   </header>
 
+  <section id="formView">
   <h1>Report a bug or suggest a feature</h1>
   <p>Fill this in and GitHub opens with your text already there. You check it and press submit.</p>
 
@@ -60,10 +68,33 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
     <button type="submit">Continue on GitHub</button>
     <p class="note">You need a free GitHub account. Reports are public, so leave out personal details. You can add screenshots on the GitHub page.</p>
   </form>
+  </section>
+
+  <section id="waitView" hidden>
+    <h1>Finish on GitHub</h1>
+    <p>GitHub opened in a new tab with your report filled in. Press <b>Submit new issue</b> there, then come back. This page confirms when your report arrives.</p>
+    <div class="status" role="status" aria-live="polite"><span class="spin" id="spin"></span><span id="statusText">Waiting for your report...</span></div>
+    <div class="links">
+      <a id="openAgain" href="#" target="_blank" rel="noopener">GitHub didn't open? Open it here</a>
+      <a href="#" id="back">Back to the form</a>
+    </div>
+  </section>
+
+  <section id="thanksView" hidden>
+    <div class="check" aria-hidden="true">&#10003;</div>
+    <h1>Thank you</h1>
+    <p id="thanksText">Your report reached GitHub.</p>
+    <div class="links">
+      <a id="issueLink" href="#" target="_blank" rel="noopener">See your report on GitHub</a>
+      <a href="#" id="another">Send another</a>
+    </div>
+  </section>
 </main>
 <script>
 (function () {
+  var REPO = "Mhj63/Salah-timer";
   var $ = function (id) { return document.getElementById(id); };
+  var sentTitle = "", since = 0, timer = null, started = 0, lastCheck = 0;
 
   window.issueUrl = function () {
     var q = new URLSearchParams();
@@ -71,13 +102,76 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
     q.set("title", $("title").value.trim());
     q.set("details", $("details").value.trim());
     q.set("env", $("env").value.trim());
-    return "https://github.com/Mhj63/Salah-timer/issues/new?" + q.toString();
+    return "https://github.com/" + REPO + "/issues/new?" + q.toString();
   };
+
+  function show(view) {
+    ["formView", "waitView", "thanksView"].forEach(function (v) { $(v).hidden = v !== view; });
+    window.scrollTo(0, 0);
+  }
+
+  function stop() { if (timer) clearTimeout(timer); timer = null; }
+
+  // GitHub's public API, no sign-in: look for a new issue with the same title, created after the form was sent.
+  function check() {
+    lastCheck = Date.now();
+    return fetch("https://api.github.com/repos/" + REPO + "/issues?state=all&sort=created&direction=desc&per_page=20",
+                 { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (list) {
+        var hit = list.filter(function (i) {
+          return !i.pull_request && Date.parse(i.created_at) >= since &&
+                 i.title.trim().toLowerCase() === sentTitle.toLowerCase();
+        })[0];
+        if (hit) { stop(); done(hit); }
+        return !!hit;
+      })
+      .catch(function () {
+        $("statusText").textContent = "Can't check GitHub right now. If you submitted it, it's there.";
+        return false;
+      });
+  }
+
+  // Every 8 s for 3 minutes, then every 30 s up to 20 minutes: stays under GitHub's limit of 60 checks an hour.
+  function schedule() {
+    var elapsed = Date.now() - started;
+    if (elapsed > 20 * 60 * 1000) {
+      $("spin").hidden = true;
+      $("statusText").innerHTML = 'Still waiting. If you submitted it, <a href="https://github.com/' + REPO + '/issues" target="_blank" rel="noopener">see all reports</a>.';
+      return;
+    }
+    timer = setTimeout(function () { check().then(function (found) { if (!found) schedule(); }); },
+                       elapsed < 3 * 60 * 1000 ? 8000 : 30000);
+  }
+
+  function done(issue) {
+    $("thanksText").textContent = "Your report reached GitHub as #" + issue.number + ". Thanks for helping improve Salah timer.";
+    $("issueLink").href = issue.html_url;
+    show("thanksView");
+  }
 
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
-    location.href = window.issueUrl();
+    var url = window.issueUrl();
+    sentTitle = $("title").value.trim();
+    since = Date.now() - 2 * 60 * 1000; // allow for clock differences
+    started = Date.now();
+    $("openAgain").href = url;
+    $("spin").hidden = false;
+    $("statusText").textContent = "Waiting for your report...";
+    show("waitView");
+    window.open(url, "_blank", "noopener");
+    stop();
+    schedule();
   });
+
+  // Check straight away when the person comes back from the GitHub tab.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !$("waitView").hidden && Date.now() - lastCheck > 4000) check();
+  });
+
+  $("back").addEventListener("click", function (e) { e.preventDefault(); stop(); show("formView"); });
+  $("another").addEventListener("click", function (e) { e.preventDefault(); $("form").reset(); show("formView"); });
 })();
 </script>
 </body>
