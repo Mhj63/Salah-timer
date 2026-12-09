@@ -23,7 +23,10 @@ namespace SalahTimer.Core
         // --- General
         [DataMember] public bool Use24Hour { get; set; }              // default 12h
         [DataMember] public bool CompactMode { get; set; }
-        [DataMember] public bool WidgetSeconds { get; set; }         // taskbar widget: minutes only by default
+        [DataMember] public bool WidgetSeconds { get; set; }
+        [DataMember] public bool HotkeyEnabled { get; set; } = true;              // shortcut that opens the panel
+        [DataMember] public int HotkeyModifiers { get; set; } = Hotkey.DefaultModifiers;
+        [DataMember] public int HotkeyKey { get; set; } = Hotkey.DefaultKey;         // taskbar widget: minutes only by default
         [DataMember] public bool ShowLocation { get; set; } = true;
         [DataMember] public bool DetectLocation { get; set; }        // off: panel shows "Bahrain"
         [DataMember] public string DetectedLocation { get; set; }
@@ -191,6 +194,7 @@ namespace SalahTimer.Core
         {
             if (Sound == AlertSound.WindowsSound || !Enum.IsDefined(typeof(AlertSound), Sound)) Sound = AlertSound.Beep;
             if (LastUpdateCheck.Year < 2000) LastUpdateCheck = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            if (!Hotkey.IsValid(HotkeyModifiers, HotkeyKey)) { HotkeyModifiers = Hotkey.DefaultModifiers; HotkeyKey = Hotkey.DefaultKey; }
             ReminderMinutes = Math.Max(0, Math.Min(60, ReminderMinutes));
             AfterAdhanMinutes = Math.Max(0, Math.Min(60, AfterAdhanMinutes));
             AdhanCountdownMinutes = Math.Max(5, Math.Min(180, AdhanCountdownMinutes));

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using SalahTimer.Core;
 
@@ -25,16 +26,20 @@ namespace SalahTimer.UI
             BuildSwatches();
             UpdateLocationText();
             UpdateSoundText();
+            UpdateHotkeyText();
 
             SourceInitialized += (s, e) => Theme.StyleWindow(this, transient: false);
             Theme.Changed += OnThemeChanged;
             Settings.Changed += UpdateLocationText;
             Settings.Changed += UpdateSoundText;
+            Settings.Changed += UpdateHotkeyText;
             Closed += (s, e) =>
             {
                 Theme.Changed -= OnThemeChanged;
                 Settings.Changed -= UpdateLocationText;
                 Settings.Changed -= UpdateSoundText;
+                Settings.Changed -= UpdateHotkeyText;
+                if (recording) App.Instance.ResumeHotkey();
             };
         }
 
@@ -96,6 +101,97 @@ namespace SalahTimer.UI
                 });
                 swatches.Children.Add(rb);
             }
+        }
+
+        // --- Keyboard shortcut recorder --------------------------------------------
+
+        private bool recording;
+        private string hotkeyMessage;
+
+        private void UpdateHotkeyText()
+        {
+            if (recording) return;
+            var s = Settings.Current;
+            var text = Hotkey.Describe(s.HotkeyModifiers, s.HotkeyKey);
+            hotkeyButton.Content = text;
+            hotkeyRow.Description = hotkeyMessage
+                ?? (!s.HotkeyEnabled ? "Off. Turn it on to open the panel from anywhere."
+                : App.Instance.HotkeyActive ? "Press " + text + " anywhere to open or close the panel. Click the shortcut to record a new one."
+                : text + " is already used by another app. Click it to record a different one.");
+        }
+
+        private void Hotkey_Click(object sender, RoutedEventArgs e)
+        {
+            if (recording) return;
+            recording = true;
+            hotkeyMessage = null;
+            App.Instance.SuspendHotkey();
+            hotkeyButton.Content = "Press keys...";
+            hotkeyRow.Description = "Press the shortcut you want. Esc cancels.";
+            hotkeyButton.Focus();
+        }
+
+        private void Hotkey_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!recording) return;
+            e.Handled = true;
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            int mods = CurrentModifiers();
+
+            if (key == Key.Escape && mods == 0) { StopRecording(null); return; }
+            if (Hotkey.IsModifierKey(key)) { hotkeyButton.Content = Hotkey.Describe(mods, 0) + " + ..."; return; }
+
+            int vk = KeyInterop.VirtualKeyFromKey(key);
+            var problem = Hotkey.Problem(mods, vk);
+            if (problem != null) { hotkeyRow.Description = problem + " Try again, or press Esc."; return; }
+
+            if (App.Instance.TrySetHotkey(mods, vk))
+            {
+                StopRecording(null);
+            }
+            else
+            {
+                App.Instance.SuspendHotkey();
+                hotkeyRow.Description = Hotkey.Describe(mods, vk) + " is already used by another app. Try another, or press Esc.";
+            }
+        }
+
+        private void Hotkey_PreviewKeyUp(object sender, KeyEventArgs e)
+        {
+            if (recording) e.Handled = true; // stops Space or Enter from clicking the button again
+        }
+
+        private void Hotkey_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (recording) StopRecording(null);
+        }
+
+        private void StopRecording(string message)
+        {
+            if (!recording) return;
+            recording = false;
+            hotkeyMessage = message;
+            App.Instance.ResumeHotkey();
+            UpdateHotkeyText();
+        }
+
+        private void HotkeyReset_Click(object sender, RoutedEventArgs e)
+        {
+            if (recording) StopRecording(null);
+            hotkeyMessage = null;
+            if (!App.Instance.TrySetHotkey(Hotkey.DefaultModifiers, Hotkey.DefaultKey))
+                hotkeyMessage = "Ctrl + Alt + S is already used by another app. Click the shortcut to record a different one.";
+            UpdateHotkeyText();
+        }
+
+        private static int CurrentModifiers()
+        {
+            int m = 0;
+            if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) m |= Hotkey.ModCtrl;
+            if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0) m |= Hotkey.ModAlt;
+            if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) m |= Hotkey.ModShift;
+            if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) m |= Hotkey.ModWin;
+            return m;
         }
 
         // Play, or stop if a long custom file is still playing.

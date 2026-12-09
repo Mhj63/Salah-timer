@@ -40,6 +40,8 @@ namespace SalahTimer
         private SettingsWindow settingsWindow;
         private NotificationWindow notification;
         private bool lastDetectLocation;
+        private string appliedHotkey;
+        private bool hotkeySuspended;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -81,6 +83,7 @@ namespace SalahTimer
 
             CreateTray();
             CreateMessageWindow();
+            ApplyHotkey();
             EnsureWidget();
 
             timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
@@ -251,6 +254,7 @@ namespace SalahTimer
             var s = Settings.Current;
             if (s.DetectLocation && !lastDetectLocation) DetectLocation();
             lastDetectLocation = s.DetectLocation;
+            if (!hotkeySuspended && HotkeyKeyText(s) != appliedHotkey) ApplyHotkey();
             model.Tick();
             widget?.UpdatePosition();
         }
@@ -347,6 +351,12 @@ namespace SalahTimer
             messageWindow = new HwndSource(new HwndSourceParameters("SalahTimerMessages") { Width = 0, Height = 0, WindowStyle = 0 });
             messageWindow.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) =>
             {
+                if (msg == Hotkey.WM_HOTKEY && w.ToInt32() == Hotkey.Id)
+                {
+                    handled = true;
+                    TogglePanel();
+                    return IntPtr.Zero;
+                }
                 if ((uint)msg == taskbarCreatedMsg)
                 {
                     Log.Info("Taskbar re-created (Explorer restarted)");
@@ -370,11 +380,66 @@ namespace SalahTimer
             }
         }
 
+        // --- Keyboard shortcut -----------------------------------------------------
+
+        /// <summary>True while the saved shortcut is registered with Windows.</summary>
+        public bool HotkeyActive { get; private set; }
+
+        private static string HotkeyKeyText(Settings s) => s.HotkeyEnabled + ":" + s.HotkeyModifiers + ":" + s.HotkeyKey;
+
+        public void ApplyHotkey()
+        {
+            var s = Settings.Current;
+            var hwnd = messageWindow?.Handle ?? IntPtr.Zero;
+            Hotkey.Unregister(hwnd);
+            HotkeyActive = s.HotkeyEnabled && Hotkey.Register(hwnd, s.HotkeyModifiers, s.HotkeyKey);
+            appliedHotkey = HotkeyKeyText(s);
+            if (s.HotkeyEnabled && !HotkeyActive)
+                Log.Warn("Shortcut " + Hotkey.Describe(s.HotkeyModifiers, s.HotkeyKey) + " is already used by another app");
+        }
+
+        /// <summary>Releases the shortcut while Settings records a new one, so the keys reach the recorder.</summary>
+        public void SuspendHotkey()
+        {
+            hotkeySuspended = true;
+            Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
+            HotkeyActive = false;
+        }
+
+        /// <summary>Tries a new shortcut. On success it's saved; if another app owns it, the old one comes back.</summary>
+        public bool TrySetHotkey(int mods, int vk)
+        {
+            var hwnd = messageWindow?.Handle ?? IntPtr.Zero;
+            Hotkey.Unregister(hwnd);
+            if (!Hotkey.Register(hwnd, mods, vk))
+            {
+                hotkeySuspended = false;
+                ApplyHotkey();
+                return false;
+            }
+            Hotkey.Unregister(hwnd);
+            hotkeySuspended = false;
+            var s = Settings.Current;
+            s.HotkeyModifiers = mods;
+            s.HotkeyKey = vk;
+            s.HotkeyEnabled = true;
+            Settings.Save();
+            ApplyHotkey();
+            return true;
+        }
+
+        public void ResumeHotkey()
+        {
+            hotkeySuspended = false;
+            ApplyHotkey();
+        }
+
         public void Quit()
         {
             Log.Info("Exiting");
             timer?.Stop();
             CloseNotification();
+            Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
             widget?.Dispose();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
             messageWindow?.Dispose();

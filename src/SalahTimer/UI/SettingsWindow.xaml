@@ -66,6 +66,14 @@
                     <RadioButton Style="{StaticResource Segment}" GroupName="fmt" Content="24-hour" IsChecked="{Binding [Use24Hour], Converter={StaticResource Match}, ConverterParameter=True}"/>
                 </StackPanel>
             </ui:SettingRow>
+            <ui:SettingRow x:Name="hotkeyRow" Glyph="&#xE765;" Header="Keyboard shortcut" Stacked="True">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="hotkeyButton" MinWidth="170" Click="Hotkey_Click" PreviewKeyDown="Hotkey_PreviewKeyDown"
+                            PreviewKeyUp="Hotkey_PreviewKeyUp" LostKeyboardFocus="Hotkey_LostFocus" ToolTip="Click, then press the keys you want"/>
+                    <Button Content="Reset" Margin="8,0,0,0" Click="HotkeyReset_Click" ToolTip="Back to Ctrl + Alt + S"/>
+                    <CheckBox Style="{StaticResource ToggleSwitch}" Margin="16,0,0,0" IsChecked="{Binding [HotkeyEnabled]}"/>
+                </StackPanel>
+            </ui:SettingRow>
             <ui:SettingRow Glyph="&#xE916;" Header="Show seconds in the taskbar countdown">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [WidgetSeconds]}"/>
             </ui:SettingRow>

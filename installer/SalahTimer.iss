@@ -1,6 +1,6 @@
-﻿; Salah timer installer. Build: ISCC.exe installer\SalahTimer.iss  (needs dist\SalahTimer.exe built first)
+; Salah timer installer. Build: ISCC.exe installer\SalahTimer.iss  (build the app in Release first)
 #define AppName "Salah timer"
-#define AppVersion "0.1.0"
+#define AppVersion "0.1.1"
 #define AppExe "SalahTimer.exe"
 
 [Setup]
@@ -20,7 +20,7 @@ LicenseFile=..\LICENSE
 SetupIconFile=..\src\SalahTimer\Assets\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
-OutputDir=..\dist
+OutputDir=..\dist\release
 OutputBaseFilename=SalahTimer-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
@@ -30,7 +30,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 AppMutex=Local\SalahTimer.SingleInstance
 
 [Files]
-Source: "..\dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\SalahTimer\bin\Release\net48\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
