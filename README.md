@@ -21,9 +21,11 @@
 
 ### Install and first run
 
-1. Download `SalahTimer.exe` from [Releases](../../releases/latest).
-2. Put it somewhere permanent. It runs from wherever you leave it.
-3. Open it. It asks once whether to start with Windows.
+1. Download `SalahTimer-Setup-0.1.1.exe` from [Releases](../../releases/latest) and run it.
+2. Follow the steps. It installs to `Program Files` and adds a Start menu shortcut.
+3. Open Salah timer. It asks once whether to start with Windows.
+
+Prefer not to install? Download `SalahTimer.exe` instead. It runs from wherever you put it.
 
 The app isn't code-signed yet. If Windows says **"Windows protected your PC"**, choose **More info > Run anyway**. If **Smart App Control** is on, it blocks the app and offers no exception. A Microsoft Store version is planned.
 
@@ -81,8 +83,14 @@ Use the [report page](https://mhj63.github.io/Salah-timer/), or **Settings > Abo
 
 ## Settings and uninstall
 
-Settings are saved in `%AppData%\Salah timer`. To uninstall, use **Settings > Apps > Installed apps > Salah timer > Uninstall**. You can choose a **full wipe**, which also deletes your settings, logs, the Start with Windows entry and the downloaded setup file, or a **normal uninstall**, which keeps your settings. If you use the plain exe, turn off **Start with Windows**, exit from the tray menu, then delete the exe and that folder.
+Settings are saved in `%AppData%\Salah timer`.
 
+To uninstall, open **Settings > Apps > Installed apps > Salah timer > Uninstall**. It asks which kind you want:
+
+- **Full wipe:** removes the app and everything it created, including settings, logs, the Start with Windows entry and the downloaded setup file.
+- **Normal uninstall:** removes the app and keeps your settings for a later reinstall.
+
+Using the plain `SalahTimer.exe`? Turn off **Start with Windows**, exit from the tray menu, then delete the exe and the folder above.
 ## Privacy
 
 Prayer times never need the internet. The app goes online only for a daily update check with GitHub (can be turned off) and, if you turn on **Detect my location**, to send rounded coordinates to OpenStreetMap for a place name.
