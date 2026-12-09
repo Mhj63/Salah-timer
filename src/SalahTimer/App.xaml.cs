@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -47,6 +48,13 @@ namespace SalahTimer
         {
             // --- Single instance: a second launch just opens the panel of the running one.
             mutex = new Mutex(true, MutexName, out bool isFirst);
+            bool justUpdated = Array.IndexOf(e.Args, Updater.UpdatedArg) >= 0;
+            if (!isFirst && justUpdated)
+            {
+                // The old copy is still closing after an update: wait for it instead of quitting.
+                try { isFirst = mutex.WaitOne(TimeSpan.FromSeconds(15)); }
+                catch (AbandonedMutexException) { isFirst = true; }
+            }
             if (!isFirst)
             {
                 try { EventWaitHandle.OpenExisting(ShowEventName).Set(); } catch { }
@@ -71,6 +79,7 @@ namespace SalahTimer
             WinForms.Application.EnableVisualStyles(); // modern tray menu rendering
             Settings.Load();
             Log.Prune();
+            Updater.CleanUp();
             Log.Info($"Salah timer {AppInfo.VersionText} starting on Windows build {Native.WindowsBuild}");
             Theme.Initialize();
             IconImage = LoadIconImage();
@@ -94,6 +103,8 @@ namespace SalahTimer
             Settings.Changed += OnSettingsChanged;
 
             Dispatcher.BeginInvoke(new Action(FirstRunPrompt), DispatcherPriority.ApplicationIdle);
+            if (justUpdated)
+                tray.ShowBalloonTip(4000, "Salah timer", $"Updated to version {AppInfo.VersionText}.", WinForms.ToolTipIcon.None);
             _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(t => Dispatcher.BeginInvoke(new Action(BackgroundChecks)));
         }
 
@@ -239,16 +250,66 @@ namespace SalahTimer
             try { Native.EmptyWorkingSet(Process.GetCurrentProcess().Handle); } catch { }
         }
 
+        private bool updating;
+
         internal void ShowUpdateNotice(Online.UpdateInfo u)
         {
-            var r = MessageBox.Show($"Salah timer {u.Version} is available. You have {AppInfo.VersionText}.\n\nOpen the download page?",
-                "Salah timer update", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (r == MessageBoxResult.Yes)
+            if (updating) return;
+            bool canAuto = u.Setup != null || u.Portable != null;
+            var text = $"Salah timer {u.Version} is available. You have {AppInfo.VersionText}.\n\n" +
+                       (canAuto ? "Update now? It downloads, installs and reopens by itself." : "Open the download page?");
+            var r = MessageBox.Show(text, "Salah timer update", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (r != MessageBoxResult.Yes) return;
+            if (canAuto) InstallUpdate(u);
+            else OpenUrl(u.Url);
+        }
+
+        private async void InstallUpdate(Online.UpdateInfo u)
+        {
+            updating = true;
+            tray.ShowBalloonTip(4000, "Salah timer", $"Downloading version {u.Version}...", WinForms.ToolTipIcon.None);
+            try
             {
-                try { Process.Start(new ProcessStartInfo(u.Url) { UseShellExecute = true }); } catch { }
+                var dir = Path.Combine(Path.GetTempPath(), "SalahTimerUpdate");
+                Directory.CreateDirectory(dir);
+                bool installed = Updater.RunningInstalledCopy();
+
+                if (installed && u.Setup != null)
+                {
+                    var setup = await Updater.DownloadAsync(u.Setup, Path.Combine(dir, $"SalahTimer-Setup-{u.Version}.exe"));
+                    Log.Info("Update: running setup " + setup);
+                    Updater.RunSetup(setup);   // Windows asks for permission; setup closes this app
+                    Quit();
+                    return;
+                }
+
+                if (!installed && u.Portable != null)
+                {
+                    var exe = AppInfo.ExePath;
+                    var fresh = await Updater.DownloadAsync(u.Portable, Path.Combine(Path.GetDirectoryName(exe), "SalahTimer.new.exe"));
+                    Updater.ReplaceExe(exe, fresh);
+                    Log.Info("Update: replaced exe with " + u.Version);
+                    Updater.StartNewCopy(exe);
+                    Quit();
+                    return;
+                }
+
+                throw new InvalidOperationException("This release has no file for this kind of copy.");
+            }
+            catch (Exception ex)
+            {
+                updating = false;
+                Log.Error("Automatic update failed", ex);
+                var r = MessageBox.Show($"Salah timer couldn't update automatically.\n{ex.Message}\n\nOpen the download page instead?",
+                    "Salah timer update", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (r == MessageBoxResult.Yes) OpenUrl(u.Url);
             }
         }
 
+        private static void OpenUrl(string url)
+        {
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+        }
         private void OnSettingsChanged()
         {
             var s = Settings.Current;

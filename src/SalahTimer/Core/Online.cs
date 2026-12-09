@@ -33,12 +33,42 @@ namespace SalahTimer.Core
         {
             [DataMember(Name = "tag_name")] public string Tag { get; set; }
             [DataMember(Name = "html_url")] public string Url { get; set; }
+            [DataMember(Name = "assets")] public Asset[] Assets { get; set; }
+        }
+
+        [DataContract]
+        private sealed class Asset
+        {
+            [DataMember(Name = "name")] public string Name { get; set; }
+            [DataMember(Name = "browser_download_url")] public string DownloadUrl { get; set; }
+            [DataMember(Name = "digest")] public string Digest { get; set; }   // "sha256:<hex>"
+        }
+
+        /// <summary>A downloadable file from a release, with GitHub's SHA-256 checksum.</summary>
+        public sealed class UpdateFile
+        {
+            public string Url;
+            public string Sha256;
         }
 
         public sealed class UpdateInfo
         {
             public Version Version;
             public string Url;
+            public UpdateFile Setup;     // SalahTimer-Setup-x.y.z.exe, for installed copies
+            public UpdateFile Portable;  // SalahTimer.exe, for copies run without installing
+        }
+
+        private static UpdateFile FindFile(Release rel, Func<string, bool> match)
+        {
+            foreach (var a in rel.Assets ?? new Asset[0])
+            {
+                if (a?.Name == null || !match(a.Name)) continue;
+                var d = a.Digest ?? "";
+                if (!d.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) return null; // never install unchecked files
+                return new UpdateFile { Url = a.DownloadUrl, Sha256 = d.Substring(7) };
+            }
+            return null;
         }
 
         /// <summary>Returns release info if a newer version exists, otherwise null.</summary>
@@ -59,7 +89,14 @@ namespace SalahTimer.Core
                 var current = AppInfo.Version;
                 var cur3 = new Version(current.Major, current.Minor, Math.Max(0, current.Build));
                 var v3 = new Version(v.Major, v.Minor, Math.Max(0, v.Build));
-                return v3 > cur3 ? new UpdateInfo { Version = v3, Url = rel.Url } : null;
+                if (v3 <= cur3) return null;
+                return new UpdateInfo
+                {
+                    Version = v3,
+                    Url = rel.Url,
+                    Setup = FindFile(rel, n => n.StartsWith("SalahTimer-Setup", StringComparison.OrdinalIgnoreCase) && n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)),
+                    Portable = FindFile(rel, n => string.Equals(n, "SalahTimer.exe", StringComparison.OrdinalIgnoreCase)),
+                };
             }
         }
 

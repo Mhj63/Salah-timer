@@ -1,6 +1,6 @@
-; Salah timer installer. Build: ISCC.exe installer\SalahTimer.iss  (build the app in Release first)
+﻿; Salah timer installer. Build: ISCC.exe installer\SalahTimer.iss  (build the app in Release first)
 #define AppName "Salah timer"
-#define AppVersion "0.1.1"
+#define AppVersion "0.1.2"
 #define AppExe "SalahTimer.exe"
 
 [Setup]
@@ -27,7 +27,6 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-AppMutex=Local\SalahTimer.SingleInstance
 
 [Files]
 Source: "..\src\SalahTimer\bin\Release\net48\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -44,24 +43,13 @@ Root: HKA; Subkey: "Software\Salah timer"; ValueType: string; ValueName: "SetupF
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Open {#AppName} now"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; After an automatic update (setup run with /RELAUNCH), reopen the app.
+Filename: "{app}\{#AppExe}"; Parameters: "--updated"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
 [Code]
 var
   FullWipe: Boolean;
   SetupFile: String;
-
-procedure CloseApp;
-var
-  Code: Integer;
-begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExe}', '', SW_HIDE, ewWaitUntilTerminated, Code);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  CloseApp;
-  Result := '';
-end;
 
 function CmdLineParamExists(const Name: String): Boolean;
 var
@@ -70,6 +58,24 @@ begin
   Result := False;
   for I := 1 to ParamCount do
     if CompareText(ParamStr(I), Name) = 0 then Result := True;
+end;
+
+procedure CloseApp;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExe}', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function RelaunchRequested(): Boolean;
+begin
+  Result := CmdLineParamExists('/RELAUNCH');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  CloseApp;
+  Result := '';
 end;
 
 function InitializeUninstall(): Boolean;

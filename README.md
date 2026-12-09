@@ -15,13 +15,14 @@
 - **Alerts:** a reminder before the adhan, then a chime, the adhan or your own sound.
 - **Hijri and Gregorian dates**, Jumu'ah on Fridays, 12 or 24 hour clock.
 - **Looks like Windows:** follows light or dark mode and your accent colour.
+- **Updates itself:** one click downloads the new version, checks it against GitHub's checksum and installs it.
 - **One small exe** under 1 MB. Nothing to install, no ads, no telemetry.
 
 ## How to use
 
 ### Install and first run
 
-1. Download `SalahTimer-Setup-0.1.1.exe` from [Releases](../../releases/latest) and run it.
+1. Download `SalahTimer-Setup-0.1.2.exe` from [Releases](../../releases/latest) and run it.
 2. Follow the steps. It installs to `Program Files` and adds a Start menu shortcut.
 3. Open Salah timer. It asks once whether to start with Windows.
 
@@ -81,6 +82,10 @@ Use the [report page](https://mhj63.github.io/Salah-timer/), or **Settings > Abo
 
 <img src="docs/images/report-page.png" width="420" alt="The report page">
 
+## Updates
+
+Salah timer checks GitHub once a day, and you can check any time in **Settings > About > Check for updates**. When a new version is out, choose **Yes** and it downloads, checks the file against GitHub's checksum, installs and reopens by itself. Installed copies show the Windows permission prompt; the plain exe replaces itself. If anything goes wrong, it offers the download page instead.
+
 ## Settings and uninstall
 
 Settings are saved in `%AppData%\Salah timer`.
@@ -93,7 +98,7 @@ To uninstall, open **Settings > Apps > Installed apps > Salah timer > Uninstall*
 Using the plain `SalahTimer.exe`? Turn off **Start with Windows**, exit from the tray menu, then delete the exe and the folder above.
 ## Privacy
 
-Prayer times never need the internet. The app goes online only for a daily update check with GitHub (can be turned off) and, if you turn on **Detect my location**, to send rounded coordinates to OpenStreetMap for a place name.
+Prayer times never need the internet. The app goes online only for a daily update check with GitHub (can be turned off), to download an update when you say yes, and, if you turn on **Detect my location**, to send rounded coordinates to OpenStreetMap for a place name.
 
 ## Build from source
 
