@@ -80,6 +80,9 @@ namespace SalahTimer.Core
         public string WidgetValue { get => wValue; private set => Set(ref wValue, value); }
         public WidgetPhase Phase { get => phase; private set => Set(ref phase, value); }
         public AlertState Alert { get => alert; private set => Set(ref alert, value); }
+        /// <summary>The iqama is 5 minutes away or less: the widget flashes red.</summary>
+        public bool IqamaSoon { get => iqamaSoon; private set => Set(ref iqamaSoon, value); }
+        private bool iqamaSoon;
 
         /// <summary>Raised once, "reminder minutes" before a prayer.</summary>
         public event Action<PrayerRow> Reminder;
@@ -131,12 +134,14 @@ namespace SalahTimer.Core
             var next = prayers.FirstOrDefault(r => r.Time > now);
 
             PrayerRow shown;
+            bool soon = false;
             if (recent != null)
             {
                 shown = recent;
                 if (recent.Iqama.HasValue && now < recent.Iqama.Value)
                 {
                     Phase = WidgetPhase.Iqama;
+                    soon = (recent.Iqama.Value - now).TotalMinutes <= 5;
                     WidgetLabel = "Iqama";
                     WidgetValue = Formats.Countdown(recent.Iqama.Value - now, seconds: s.WidgetSeconds);
                 }
@@ -157,6 +162,7 @@ namespace SalahTimer.Core
                 WidgetValue = shown != null ? Formats.Countdown(shown.Time - now, seconds: s.WidgetSeconds) : "";
             }
 
+            IqamaSoon = soon;
             Displayed = shown;
             WidgetName = shown?.Name ?? "";
             WidgetTime = shown != null ? Formats.Time(shown.Time) : "";

@@ -56,6 +56,7 @@ namespace SalahTimer.Core
         // --- Appearance
         [DataMember] public ThemeChoice Theme { get; set; } = ThemeChoice.System;
         [DataMember] public string Accent { get; set; }               // null = Windows accent
+        [DataMember] public string CustomAccent { get; set; }         // the one colour the user can change
 
         // --- About
         [DataMember] public bool CheckUpdates { get; set; } = true;
@@ -114,6 +115,11 @@ namespace SalahTimer.Core
             time = new TimeSpan(h, min, 0);
             return true;
         }
+
+        public static readonly string[] FixedAccents = { "#107C10", "#B07D10" };
+
+        public static bool IsFixedAccent(string hex) =>
+            Array.Exists(FixedAccents, f => string.Equals(f, hex, StringComparison.OrdinalIgnoreCase));
 
         public int IqamaFor(string key)
         {
@@ -195,6 +201,12 @@ namespace SalahTimer.Core
             if (Sound == AlertSound.WindowsSound || !Enum.IsDefined(typeof(AlertSound), Sound)) Sound = AlertSound.Beep;
             if (LastUpdateCheck.Year < 2000) LastUpdateCheck = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             if (!Hotkey.IsValid(HotkeyModifiers, HotkeyKey)) { HotkeyModifiers = Hotkey.DefaultModifiers; HotkeyKey = Hotkey.DefaultKey; }
+            // Older versions had more preset colours. A colour that is no longer a preset becomes the custom one.
+            if (Accent != null && !IsFixedAccent(Accent))
+            {
+                if (CustomAccent == null) CustomAccent = Accent.ToUpperInvariant();
+                Accent = CustomAccent;
+            }
             ReminderMinutes = Math.Max(0, Math.Min(60, ReminderMinutes));
             AfterAdhanMinutes = Math.Max(0, Math.Min(60, AfterAdhanMinutes));
             AdhanCountdownMinutes = Math.Max(5, Math.Min(180, AdhanCountdownMinutes));

@@ -10,6 +10,7 @@
     <Grid x:Name="root" Background="{DynamicResource TbHitTest}" Margin="0,4">
         <Border x:Name="hover" CornerRadius="4" Background="{DynamicResource TbHover}" Opacity="0"/>
         <Border x:Name="alert" CornerRadius="4" Background="{DynamicResource TbAccent}" Opacity="0"/>
+        <Border x:Name="danger" CornerRadius="4" Background="{DynamicResource TbDanger}" Opacity="0"/>
 
         <Grid x:Name="content" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>

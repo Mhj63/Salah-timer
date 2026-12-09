@@ -13,6 +13,7 @@ namespace SalahTimer.UI
         private readonly PrayerModel model;
         private Storyboard pulse;
         private AlertState shownAlert = (AlertState)(-1);
+        private bool shownSoon;
 
         public event Action Clicked;
         public event Action<Point> RightClicked;
@@ -41,7 +42,7 @@ namespace SalahTimer.UI
 
         private void Model_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(PrayerModel.Alert)) UpdateAlert();
+            if (e.PropertyName == nameof(PrayerModel.Alert) || e.PropertyName == nameof(PrayerModel.IqamaSoon)) UpdateAlert();
             if (e.PropertyName == nameof(PrayerModel.WidgetName) || e.PropertyName == nameof(PrayerModel.WidgetLabel))
             {
                 ToolTip = $"{model.WidgetName} {model.WidgetTime}\n{model.HijriText}";
@@ -62,14 +63,30 @@ namespace SalahTimer.UI
         private void UpdateAlert()
         {
             var a = model.Alert;
-            if (a == shownAlert) return;
+            bool soon = model.IqamaSoon;
+            if (a == shownAlert && soon == shownSoon) return;
             shownAlert = a;
+            shownSoon = soon;
 
             pulse?.Stop(this);
             pulse = null;
             alert.BeginAnimation(OpacityProperty, null);
+            danger.BeginAnimation(OpacityProperty, null);
+            danger.Opacity = 0;
 
-            if (a == AlertState.Near)
+            if (soon)
+            {
+                // Iqama in 5 minutes or less: a slow, soft red flash instead of the accent highlight.
+                alert.Opacity = 0;
+                SetResourceReference(ForegroundProperty, "TbText");
+                var flash = new DoubleAnimation(0.12, 0.42, TimeSpan.FromSeconds(1.2)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+                Storyboard.SetTarget(flash, danger);
+                Storyboard.SetTargetProperty(flash, new PropertyPath(OpacityProperty));
+                pulse = new Storyboard();
+                pulse.Children.Add(flash);
+                pulse.Begin(this, true);
+            }
+            else if (a == AlertState.Near)
             {
                 SetResourceReference(ForegroundProperty, "TbText");
                 var anim = new DoubleAnimation(0.15, 0.55, TimeSpan.FromSeconds(1.4)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };

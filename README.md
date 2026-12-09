@@ -14,7 +14,7 @@
 - **Iqama** for each prayer, as minutes after the adhan or a time you type.
 - **Alerts:** a reminder before the adhan, then a chime, the adhan or your own sound.
 - **Hijri and Gregorian dates**, Jumu'ah on Fridays, 12 or 24 hour clock.
-- **Looks like Windows:** follows light or dark mode and your accent colour, or pick a preset colour or type any hex value.
+- **Looks like Windows:** follows light or dark mode and your accent colour, or pick green, gold, or your own colour by typing a hex value.
 - **Updates on request:** press Update now and it downloads, checks and installs the new version.
 - **One small exe** under 1 MB. Nothing to install, no ads, no telemetry.
 
@@ -22,7 +22,7 @@
 
 ### Install and first run
 
-1. Download `SalahTimer-Setup-0.1.2.exe` from [Releases](../../releases/latest) and run it.
+1. Download `SalahTimer-Setup-0.1.3.exe` from [Releases](../../releases/latest) and run it.
 2. Follow the steps. It installs to `Program Files` and adds a Start menu shortcut.
 3. Open Salah timer. It asks once whether to start with Windows.
 
@@ -59,7 +59,7 @@ In **Settings > Iqama**, each prayer has its own switch:
 - **Countdown** (default): set the minutes after the adhan. Defaults are Fajr 25, Dhuhr 20, Asr 25, Maghrib 10, Isha 20.
 - **Time:** type the iqama time, such as `3:30`. If the box is empty, or the time doesn't fall within 3 hours after that day's adhan, the minutes are used.
 
-After the adhan, the widget counts down to the iqama.
+After the adhan, the widget counts down to the iqama. In the last 5 minutes it flashes soft red.
 
 ### Alerts and sounds
 

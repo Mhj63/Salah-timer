@@ -269,6 +269,7 @@ namespace SalahTimer
 
         internal async void InstallUpdate(Online.UpdateInfo u)
         {
+            if (updating) return;
             updating = true;
             tray.ShowBalloonTip(4000, "Salah timer", $"Downloading version {u.Version}...", WinForms.ToolTipIcon.None);
             try

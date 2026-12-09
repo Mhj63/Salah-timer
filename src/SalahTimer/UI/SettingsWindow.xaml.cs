@@ -104,17 +104,45 @@ namespace SalahTimer.UI
                 });
                 swatches.Children.Add(rb);
             }
+
+            // Fourth swatch: the custom colour, set with the hex box below.
+            customSwatch = new RadioButton { Style = (Style)FindResource("Swatch"), GroupName = "accent" };
+            customSwatch.Checked += (s, e) =>
+            {
+                if (syncingAccent) return;
+                var c = Settings.Current.CustomAccent;
+                if (c == null) { hexBox.Focus(); accentError = "Type a colour below, like #0F7B6C, then press Enter."; UpdateAccentText(); return; }
+                Settings.Current.Accent = c;
+                Settings.Save();
+                proxy.Refresh();
+            };
+            swatches.Children.Add(customSwatch);
         }
 
         // --- Custom accent colour ----------------------------------------------------
 
         private string accentError;
+        private RadioButton customSwatch;
+        private bool syncingAccent;
 
         private void UpdateAccentText()
         {
-            var a = Settings.Current.Accent;
-            if (!hexBox.IsKeyboardFocused) hexBox.Text = a ?? "";
-            accentRow.Description = accentError ?? (a == null ? "Following your Windows accent colour." : "Using " + a + ".");
+            var s = Settings.Current;
+            var custom = s.CustomAccent;
+            if (!hexBox.IsKeyboardFocused) hexBox.Text = custom ?? "";
+
+            syncingAccent = true;
+            customSwatch.Background = custom != null
+                ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(custom))
+                : new LinearGradientBrush(Color.FromRgb(0xC4, 0x2B, 0x1C), Color.FromRgb(0x00, 0x67, 0xC0), 45);
+            customSwatch.ToolTip = custom != null ? "Custom: " + custom : "Custom: type a colour below";
+            customSwatch.IsChecked = s.Accent != null && !Settings.IsFixedAccent(s.Accent);
+            syncingAccent = false;
+
+            accentRow.Description = accentError
+                ?? (s.Accent == null ? "Following your Windows accent colour."
+                : Settings.IsFixedAccent(s.Accent) ? "Using a preset colour."
+                : "Using your custom colour " + s.Accent + ".");
         }
 
         private void ApplyHex()
@@ -129,7 +157,8 @@ namespace SalahTimer.UI
                 return;
             }
             accentError = null;
-            Settings.Current.Accent = text.ToUpperInvariant();
+            Settings.Current.CustomAccent = text.ToUpperInvariant();
+            Settings.Current.Accent = Settings.Current.CustomAccent;
             Settings.Save();
             proxy.Refresh();
         }

@@ -18,12 +18,8 @@ namespace SalahTimer.UI
         public static readonly (string Name, string Hex)[] Accents =
         {
             ("Windows accent", null),
-            ("Teal", "#0F7B6C"),
-            ("Blue", "#0067C0"),
             ("Green", "#107C10"),
             ("Gold", "#B07D10"),
-            ("Purple", "#8764B8"),
-            ("Red", "#C42B1C"),
         };
 
         public static bool AppDark { get; private set; }
@@ -89,6 +85,7 @@ namespace SalahTimer.UI
             Set(r, "TbHitTest", Argb(0x01, 0x80, 0x80, 0x80));
             Set(r, "TbAccent", taskbarAccent);
             Set(r, "TbOnAccent", t ? Colors.Black : Colors.White);
+            Set(r, "TbDanger", t ? Color.FromRgb(0xFF, 0x5A, 0x4E) : Color.FromRgb(0xC4, 0x2B, 0x1C));
 
             Changed?.Invoke();
         }

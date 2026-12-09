@@ -280,7 +280,7 @@
                     <StackPanel x:Name="swatches" Orientation="Horizontal"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <TextBlock Text="Custom" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBox x:Name="hexBox" Width="96" Padding="4,5" MaxLength="7" VerticalAlignment="Center" ToolTip="Type a colour such as #0F7B6C, then press Enter"
+                        <TextBox x:Name="hexBox" Width="96" Padding="4,5" MaxLength="7" VerticalAlignment="Center" ToolTip="Your custom colour, such as #0F7B6C. Press Enter to use it."
                                  Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
                                  BorderBrush="{DynamicResource ControlStroke}" KeyDown="HexBox_KeyDown" LostKeyboardFocus="HexBox_LostFocus"/>
                     </StackPanel>
