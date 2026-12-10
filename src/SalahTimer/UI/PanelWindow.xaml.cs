@@ -38,9 +38,7 @@ namespace SalahTimer.UI
         {
             var s = Settings.Current;
             locationRow.Visibility = s.ShowLocation ? Visibility.Visible : Visibility.Collapsed;
-            schoolNote.Text = s.School == TimingSchool.Shia
-                ? "Bahrain and Al Zubarah timings"
-                : "Bahrain and Al Zubarah timings · Sunni";
+            schoolNote.Text = "Bahrain and Al Zubarah timings";
         }
 
         /// <summary>The work area of the monitor the widget is on (in DIPs), or the main one.</summary>

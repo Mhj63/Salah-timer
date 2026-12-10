@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -17,7 +17,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-    <Version>0.1.5</Version>
+    <Version>0.1.6</Version>
     <Product>Salah timer</Product>
     <AssemblyTitle>Salah timer</AssemblyTitle>
     <Description>Bahrain prayer times on the Windows taskbar.</Description>

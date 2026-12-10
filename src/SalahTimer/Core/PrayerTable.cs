@@ -15,9 +15,6 @@ namespace SalahTimer.Core
     {
         public static readonly string[] Keys = { "Fajr", "Shuruq", "Dhuhr", "Asr", "Maghrib", "Isha" };
 
-        /// <summary>Minutes added to every prayer except Shuruq when Shia timings are selected.</summary>
-        public const int ShiaOffsetMinutes = 10;
-
         private static readonly Dictionary<string, TimeSpan[]> Rows = LoadRows();
 
         private static Dictionary<string, TimeSpan[]> LoadRows()
@@ -44,17 +41,15 @@ namespace SalahTimer.Core
             return rows;
         }
 
-        /// <summary>Returns the six times for a Bahrain calendar date, with the Shia offset applied if selected.</summary>
-        public static DateTime[] For(DateTime date, TimingSchool school)
+        /// <summary>Returns the six times for a Bahrain calendar date.</summary>
+        public static DateTime[] For(DateTime date)
         {
             var key = (date.Month == 2 && date.Day == 29) ? "02-28" : date.ToString("MM-dd", CultureInfo.InvariantCulture);
             var row = Rows[key];
             var result = new DateTime[6];
             for (int i = 0; i < 6; i++)
             {
-                var t = date.Date + row[i];
-                if (school == TimingSchool.Shia && Keys[i] != "Shuruq") t = t.AddMinutes(ShiaOffsetMinutes);
-                result[i] = t;
+                result[i] = date.Date + row[i];
             }
             return result;
         }

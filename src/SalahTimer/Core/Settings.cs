@@ -6,7 +6,6 @@ using System.Text;
 
 namespace SalahTimer.Core
 {
-    public enum TimingSchool { Sunni = 0, Shia = 1 }
     public enum AlertSound { Beep = 0, WindowsSound = 1, Off = 2, Custom = 3, Adhan = 4 }   // WindowsSound is retired; kept so old files load
     public enum ThemeChoice { System = 0, Light = 1, Dark = 2 }
 
@@ -34,7 +33,6 @@ namespace SalahTimer.Core
         [DataMember] public int CustomOffset { get; set; } = -1;     // -1 = automatic position
 
         // --- Prayer times
-        [DataMember] public TimingSchool School { get; set; } = TimingSchool.Sunni;
         [DataMember] public int HijriAdjustment { get; set; }
         [DataMember] public bool ShowShuruq { get; set; } = true;
 

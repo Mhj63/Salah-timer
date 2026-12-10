@@ -106,15 +106,16 @@ namespace SalahTimer.Core
             var today = now.Date;
 
             // After Isha's after-adhan window, the widget moves on to tomorrow (as in the original).
-            var todayTimes = PrayerTable.For(today, s.School);
+            var todayTimes = PrayerTable.For(today);
             var ishaEnd = todayTimes[5].AddMinutes(Window(s, "Isha", todayTimes[5]));
             var day = now >= ishaEnd ? today.AddDays(1) : today;
-            var times = day == today ? todayTimes : PrayerTable.For(day, s.School);
+            var times = day == today ? todayTimes : PrayerTable.For(day);
 
+            // The date shown is always the real date, even after Isha when the times move on to tomorrow.
             Date = day;
-            WeekdayText = Formats.Weekday(day);
-            HijriText = Formats.Hijri(day);
-            GregorianText = Formats.Gregorian(day);
+            WeekdayText = Formats.Weekday(today);
+            HijriText = Formats.Hijri(today);
+            GregorianText = Formats.Gregorian(today);
             LocationText = s.DetectLocation && !string.IsNullOrWhiteSpace(s.DetectedLocation) ? s.DetectedLocation : "Bahrain";
 
             for (int i = 0; i < Rows.Length; i++)

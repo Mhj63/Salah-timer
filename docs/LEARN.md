@@ -28,10 +28,6 @@ With these settings the calculation stays within 2 minutes of the table on every
 
 The common "Gulf Region" preset (Fajr 19.5°, Isha 90 minutes after Maghrib) gives different times and does not match Bahrain's timetable.
 
-## Shia timings
-
-The Shia option adds 10 minutes to Fajr, Dhuhr, Asr, Maghrib and Isha. Shuruq doesn't change. This is a simple fixed offset, not a separate Ja'fari calculation, so check it against your local mosque.
-
 ## Iqama
 
 Iqama times are set as minutes after each adhan. The defaults are:

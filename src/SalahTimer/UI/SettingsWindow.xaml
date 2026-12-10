@@ -86,12 +86,6 @@
 
             <!-- ============ Prayer times ============ -->
             <TextBlock Text="Prayer times" Style="{StaticResource SectionHeader}"/>
-            <ui:SettingRow Glyph="&#xE909;" Header="Timings" Description="Official Bahrain and Al Zubarah timetable. Shia adds 10 minutes to every prayer (not Shuruq).">
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource Segment}" GroupName="school" Content="Sunni" IsChecked="{Binding [School], Converter={StaticResource Match}, ConverterParameter=Sunni}"/>
-                    <RadioButton Style="{StaticResource Segment}" GroupName="school" Content="Shia" IsChecked="{Binding [School], Converter={StaticResource Match}, ConverterParameter=Shia}"/>
-                </StackPanel>
-            </ui:SettingRow>
             <ui:SettingRow Glyph="&#xE706;" Header="Show Shuruq (sunrise)">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [ShowShuruq]}"/>
             </ui:SettingRow>
