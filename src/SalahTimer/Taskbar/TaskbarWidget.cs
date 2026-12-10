@@ -111,7 +111,10 @@ namespace SalahTimer.Taskbar
             View.MouseLeftButtonUp += View_MouseLeftButtonUp;
             View.KeyDown += (s, e) => { if (e.Key == Key.Escape) EndDrag(revert: true); };
 
-            UpdatePosition();
+            // On a monitor whose scaling differs from the main one, WPF only draws the widget at the right scale if it is
+            // first sized in the thread's current (per-monitor) mode and then re-sized as system-DPI aware. The second step waits until WPF has drawn the first.
+            Place();
+            View.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(UpdatePosition));
             Log.Info($"Widget injected. Taskbar {tb.Width}x{tb.Height}, scale {scale:0.##}");
         }
 
