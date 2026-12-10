@@ -104,6 +104,7 @@ namespace SalahTimer
 
             lastDetectLocation = Settings.Current.DetectLocation;
             Settings.Changed += OnSettingsChanged;
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
 
             Dispatcher.BeginInvoke(new Action(FirstRunPrompt), DispatcherPriority.ApplicationIdle);
             if (justUpdated)
@@ -118,8 +119,9 @@ namespace SalahTimer
             try { model.Tick(); }
             catch (Exception ex) { Log.Error("Tick failed", ex); }
 
-            // Every 2 s: keep the widget positioned (tray width changes) and alive (Explorer restarts).
-            if (++tickCount % 2 == 0) EnsureWidgets();
+            // A light safety check every 15 s (tray icons added or removed shift the widget).
+            // Monitors and Explorer restarts are handled by events, not by polling.
+            if (++tickCount % 15 == 0) EnsureWidgets();
         }
 
         private void EnsureWidget()
@@ -158,6 +160,16 @@ namespace SalahTimer
                 Wire(w);
                 extraWidgets.Add(w);
             }
+        }
+
+        // A monitor was plugged in or removed: Windows builds its taskbar a moment later.
+        private void OnDisplaysChanged(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                EnsureWidgets();
+            }));
         }
 
         private void Wire(TaskbarWidget w)
@@ -522,6 +534,7 @@ namespace SalahTimer
         {
             hotkeySuspended = true;
             Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             HotkeyActive = false;
         }
 
@@ -559,6 +572,7 @@ namespace SalahTimer
             timer?.Stop();
             CloseNotification();
             Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             DisposeWidgets();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
             messageWindow?.Dispose();

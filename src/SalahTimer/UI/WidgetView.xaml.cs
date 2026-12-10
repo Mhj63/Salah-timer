@@ -83,6 +83,7 @@ namespace SalahTimer.UI
                 Storyboard.SetTarget(flash, danger);
                 Storyboard.SetTargetProperty(flash, new PropertyPath(OpacityProperty));
                 pulse = new Storyboard();
+                Timeline.SetDesiredFrameRate(pulse, 12); // a slow fade needs few frames; keeps CPU near zero
                 pulse.Children.Add(flash);
                 pulse.Begin(this, true);
             }
@@ -93,6 +94,7 @@ namespace SalahTimer.UI
                 Storyboard.SetTarget(anim, alert);
                 Storyboard.SetTargetProperty(anim, new PropertyPath(OpacityProperty));
                 pulse = new Storyboard();
+                Timeline.SetDesiredFrameRate(pulse, 12); // a slow fade needs few frames; keeps CPU near zero
                 pulse.Children.Add(anim);
                 pulse.Begin(this, true);
             }
