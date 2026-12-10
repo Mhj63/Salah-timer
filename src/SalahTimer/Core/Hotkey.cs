@@ -6,7 +6,7 @@ using System.Windows.Input;
 namespace SalahTimer.Core
 {
     /// <summary>
-    /// The global keyboard shortcut that opens the panel (default Ctrl + Alt + S).
+    /// The global keyboard shortcut that opens the panel (default Alt + S).
     /// Windows refuses a shortcut that another app already owns, which is how conflicts are found.
     /// </summary>
     internal static class Hotkey
@@ -14,7 +14,7 @@ namespace SalahTimer.Core
         public const int Id = 0x5354;
         public const int WM_HOTKEY = 0x0312;
         public const int ModAlt = 0x1, ModCtrl = 0x2, ModShift = 0x4, ModWin = 0x8;
-        public const int DefaultModifiers = ModCtrl | ModAlt;
+        public const int DefaultModifiers = ModAlt;
         public const int DefaultKey = 0x53; // S
         private const uint ModNoRepeat = 0x4000;
 

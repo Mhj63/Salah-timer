@@ -115,8 +115,24 @@ namespace SalahTimer.Taskbar
             Log.Info($"Widget injected. Taskbar {tb.Width}x{tb.Height}, scale {scale:0.##}");
         }
 
-        /// <summary>Places the widget left of the system tray (or at the user's saved position). Cheap; called every 2 s.</summary>
-        public void UpdatePosition()
+        // WPF sometimes runs our code with the thread switched to per-monitor DPI. Then Windows reports a taskbar
+        // on a monitor with different scaling in its own pixels, and the widget is sized wrong (too big and cropped).
+        // Every measure and move below runs as system-DPI aware, which is what the app is.
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
+        private static readonly IntPtr SystemAware = new IntPtr(-2);   // DPI_AWARENESS_CONTEXT_SYSTEM_AWARE
+
+        private static void AsSystemDpi(Action a)
+        {
+            IntPtr old = IntPtr.Zero;
+            try { old = SetThreadDpiAwarenessContext(SystemAware); } catch (EntryPointNotFoundException) { }
+            try { a(); }
+            finally { if (old != IntPtr.Zero) SetThreadDpiAwarenessContext(old); }
+        }
+
+        /// <summary>Places the widget left of the system tray (or at the user's saved position). Cheap.</summary>
+        public void UpdatePosition() => AsSystemDpi(Place);
+
+        private void Place()
         {
             if (source == null || dragging) return;
 
@@ -180,7 +196,8 @@ namespace SalahTimer.Taskbar
         /// <summary>Screen rectangle of the widget, for placing the panel above it.</summary>
         public Rect ScreenBounds()
         {
-            Native.GetWindowRect(source.Handle, out var r);
+            var r = default(Native.RECT);
+            AsSystemDpi(() => Native.GetWindowRect(source.Handle, out r));
             return new Rect(r.Left / scale, r.Top / scale, r.Width / scale, r.Height / scale);
         }
 
@@ -188,7 +205,9 @@ namespace SalahTimer.Taskbar
 
         // --- Manual positioning -------------------------------------------------
 
-        public void BeginDrag()
+        public void BeginDrag() => AsSystemDpi(StartDrag);
+
+        private void StartDrag()
         {
             dragging = true;
             View.IsDragging = true;
@@ -214,6 +233,11 @@ namespace SalahTimer.Taskbar
         private void View_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (!dragging) return;
+            AsSystemDpi(() => DragFrom(e));
+        }
+
+        private void DragFrom(MouseButtonEventArgs e)
+        {
             Native.GetCursorPos(out var c);
             dragStartCursorX = c.X;
             dragStartX = currentX;
@@ -222,7 +246,11 @@ namespace SalahTimer.Taskbar
 
         private void View_MouseMove(object sender, MouseEventArgs e)
         {
-            if (!dragging) return;
+            if (dragging) AsSystemDpi(DragMove);
+        }
+
+        private void DragMove()
+        {
             Native.GetWindowRect(hwndShell, out var tb);
             Native.GetCursorPos(out var c);
             int x = Clamp(dragStartX + (c.X - dragStartCursorX), 0, TrayLeft(tb) - widthPx);

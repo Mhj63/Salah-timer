@@ -70,7 +70,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="hotkeyButton" MinWidth="170" Click="Hotkey_Click" PreviewKeyDown="Hotkey_PreviewKeyDown"
                             PreviewKeyUp="Hotkey_PreviewKeyUp" LostKeyboardFocus="Hotkey_LostFocus" ToolTip="Click, then press the keys you want"/>
-                    <Button Content="Reset" Margin="8,0,0,0" Click="HotkeyReset_Click" ToolTip="Back to Ctrl + Alt + S"/>
+                    <Button Content="Reset" Margin="8,0,0,0" Click="HotkeyReset_Click" ToolTip="Back to Alt + S"/>
                     <CheckBox Style="{StaticResource ToggleSwitch}" Margin="16,0,0,0" IsChecked="{Binding [HotkeyEnabled]}"/>
                 </StackPanel>
             </ui:SettingRow>

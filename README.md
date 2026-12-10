@@ -9,7 +9,7 @@
 ## Features
 
 - **Taskbar widget** with the next prayer, its time and a countdown, on every monitor's taskbar.
-- **Keyboard shortcut:** Ctrl + Alt + S opens the panel from anywhere. Record your own, or turn it off.
+- **Keyboard shortcut:** Alt + S opens the panel from anywhere. Record your own, or turn it off.
 - **Official timings:** the Bahrain and Al Zubarah timetable is built in, so prayer times work offline.
 - **Iqama** for each prayer, as minutes after the adhan or a time you type.
 - **Alerts:** a reminder before the adhan, then a chime, the adhan or your own sound.
@@ -42,7 +42,7 @@ The app isn't code-signed yet. If Windows says **"Windows protected your PC"**, 
 |---|---|
 | Look at the widget | Next prayer, its time, and "After" with the time left |
 | Click the widget | The panel: both dates, today's times and iqama |
-| Press **Ctrl + Alt + S** | Open or close the panel from anywhere |
+| Press **Alt + S** | Open or close the panel from anywhere |
 | Click the tray icon | Settings |
 | Right-click the widget or tray icon | Open, Settings, move, hide, exit |
 
@@ -54,7 +54,7 @@ On a centred Windows 11 taskbar the widget sits at the far left, otherwise next 
 
 <img src="docs/images/settings-general.png" width="420" alt="General settings with the keyboard shortcut">
 
-**Ctrl + Alt + S** opens and closes the panel from any app. To change it, go to **Settings > General > Keyboard shortcut**, click the shortcut and press the keys you want. Esc cancels, and **Reset** brings back Ctrl + Alt + S. The switch next to it turns the shortcut off.
+**Alt + S** opens and closes the panel from any app. To change it, go to **Settings > General > Keyboard shortcut**, click the shortcut and press the keys you want. Esc cancels, and **Reset** brings back Alt + S. The switch next to it turns the shortcut off.
 
 The shortcut must include Ctrl, Alt or Win. Salah timer won't accept one that Windows or most apps already use, such as Ctrl + C or Win + L. If another app owns the keys you pressed, it tells you and keeps your old shortcut.
 

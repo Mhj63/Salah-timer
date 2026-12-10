@@ -250,7 +250,7 @@ namespace SalahTimer.UI
             if (recording) StopRecording(null);
             hotkeyMessage = null;
             if (!App.Instance.TrySetHotkey(Hotkey.DefaultModifiers, Hotkey.DefaultKey))
-                hotkeyMessage = "Ctrl + Alt + S is already used by another app. Click the shortcut to record a different one.";
+                hotkeyMessage = "Alt + S is already used by another app. Click the shortcut to record a different one.";
             UpdateHotkeyText();
             UpdateAccentText();
         }
