@@ -178,7 +178,9 @@ namespace SalahTimer.Core
                 if (r.Iqama.HasValue)
                 {
                     r.IqamaText = "Iqama " + Formats.Time(r.Iqama.Value);
-                    r.IqamaMinutesText = $"Countdown {(int)(r.Iqama.Value - r.Time).TotalMinutes} min";
+                    r.IqamaMinutesText = s.FixedIqama(r.Key, r.Time).HasValue
+                        ? $"Fixed time · {(int)(r.Iqama.Value - r.Time).TotalMinutes} min after"
+                        : $"Countdown {(int)(r.Iqama.Value - r.Time).TotalMinutes} min";
                 }
                 else r.IqamaText = r.IqamaMinutesText = "";
 

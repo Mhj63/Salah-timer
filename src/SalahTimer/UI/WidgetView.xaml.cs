@@ -38,6 +38,15 @@ namespace SalahTimer.UI
 
         public bool IsDragging { get; set; }
 
+        /// <summary>Called when the widget is removed, so the old view stops listening and animating.</summary>
+        public void Detach()
+        {
+            model.PropertyChanged -= Model_PropertyChanged;
+            Settings.Changed -= ApplyMode;
+            pulse?.Stop(this);
+            pulse = null;
+        }
+
         public bool IsCompact => Settings.Current.CompactMode;
 
         private void Model_PropertyChanged(object sender, PropertyChangedEventArgs e)

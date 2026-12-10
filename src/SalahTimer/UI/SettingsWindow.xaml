@@ -133,7 +133,7 @@
 
             <!-- ============ Iqama ============ -->
             <TextBlock Text="Iqama" Style="{StaticResource SectionHeader}"/>
-            <ui:SettingRow Header="Fajr">
+            <ui:SettingRow x:Name="iqRowFajr" Header="Fajr">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqFajr" Content="Countdown" IsChecked="{Binding [IqamaFajrByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqFajr" Content="Time" IsChecked="{Binding [IqamaFajrByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
@@ -154,11 +154,11 @@
                                  Visibility="{Binding [IqamaFajrByTime], Converter={StaticResource ShowIfTrue}}"
                                  ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
                                  Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaFajrAt]}"/>
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaFajrAt]}" Tag="Fajr" PreviewLostKeyboardFocus="TimeBox_PreviewLostFocus"/>
                     </Grid>
                 </StackPanel>
             </ui:SettingRow>
-            <ui:SettingRow Header="Dhuhr" Description="Jumu'ah">
+            <ui:SettingRow x:Name="iqRowDhuhr" Header="Dhuhr" Description="Jumu'ah">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqDhuhr" Content="Countdown" IsChecked="{Binding [IqamaDhuhrByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqDhuhr" Content="Time" IsChecked="{Binding [IqamaDhuhrByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
@@ -179,11 +179,11 @@
                                  Visibility="{Binding [IqamaDhuhrByTime], Converter={StaticResource ShowIfTrue}}"
                                  ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
                                  Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaDhuhrAt]}"/>
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaDhuhrAt]}" Tag="Dhuhr" PreviewLostKeyboardFocus="TimeBox_PreviewLostFocus"/>
                     </Grid>
                 </StackPanel>
             </ui:SettingRow>
-            <ui:SettingRow Header="Asr">
+            <ui:SettingRow x:Name="iqRowAsr" Header="Asr">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqAsr" Content="Countdown" IsChecked="{Binding [IqamaAsrByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqAsr" Content="Time" IsChecked="{Binding [IqamaAsrByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
@@ -204,11 +204,11 @@
                                  Visibility="{Binding [IqamaAsrByTime], Converter={StaticResource ShowIfTrue}}"
                                  ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
                                  Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaAsrAt]}"/>
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaAsrAt]}" Tag="Asr" PreviewLostKeyboardFocus="TimeBox_PreviewLostFocus"/>
                     </Grid>
                 </StackPanel>
             </ui:SettingRow>
-            <ui:SettingRow Header="Maghrib">
+            <ui:SettingRow x:Name="iqRowMaghrib" Header="Maghrib">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqMaghrib" Content="Countdown" IsChecked="{Binding [IqamaMaghribByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqMaghrib" Content="Time" IsChecked="{Binding [IqamaMaghribByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
@@ -229,11 +229,11 @@
                                  Visibility="{Binding [IqamaMaghribByTime], Converter={StaticResource ShowIfTrue}}"
                                  ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
                                  Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaMaghribAt]}"/>
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaMaghribAt]}" Tag="Maghrib" PreviewLostKeyboardFocus="TimeBox_PreviewLostFocus"/>
                     </Grid>
                 </StackPanel>
             </ui:SettingRow>
-            <ui:SettingRow Header="Isha">
+            <ui:SettingRow x:Name="iqRowIsha" Header="Isha">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqIsha" Content="Countdown" IsChecked="{Binding [IqamaIshaByTime], Converter={StaticResource Match}, ConverterParameter=False}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="iqIsha" Content="Time" IsChecked="{Binding [IqamaIshaByTime], Converter={StaticResource Match}, ConverterParameter=True}"/>
@@ -254,7 +254,7 @@
                                  Visibility="{Binding [IqamaIshaByTime], Converter={StaticResource ShowIfTrue}}"
                                  ToolTip="Iqama time, e.g. 3:30. If empty, the countdown minutes are used." KeyDown="TimeBox_KeyDown"
                                  Background="{DynamicResource ControlFill}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaIshaAt]}"/>
+                                 BorderBrush="{DynamicResource ControlStroke}" Text="{Binding [IqamaIshaAt]}" Tag="Isha" PreviewLostKeyboardFocus="TimeBox_PreviewLostFocus"/>
                     </Grid>
                 </StackPanel>
             </ui:SettingRow>

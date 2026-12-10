@@ -15,24 +15,29 @@ namespace SalahTimer.Core
         private static SoundPlayer player;
         private static byte[] chimeWav;
 
-        public static void PlayAlert(bool adhanTime, bool force = false)
+        /// <summary>Counts every sound started, so a caller can later stop only the sound it started.</summary>
+        public static int Generation { get; private set; }
+
+        /// <summary>Plays the alert. Returns the sound's generation, or 0 when nothing plays (off or muted).</summary>
+        public static int PlayAlert(bool adhanTime, bool force = false)
         {
             var s = Settings.Current;
-            if (!force && (s.Sound == AlertSound.Off || (s.MuteWhenBusy && UserIsBusy()))) return;
+            if (!force && (s.Sound == AlertSound.Off || (s.MuteWhenBusy && UserIsBusy()))) return 0;
 
             Stop();
+            int gen = ++Generation;
             try
             {
                 // Custom and Adhan play only at prayer time; the earlier reminder always uses the chime.
                 if (s.Sound == AlertSound.Custom && adhanTime)
                 {
-                    if (PlayFile(s.CustomSoundPath)) return;
+                    if (PlayFile(s.CustomSoundPath)) return gen;
                     Log.Warn("Custom sound missing or unplayable, using the app chime: " + s.CustomSoundPath);
                 }
                 else if (s.Sound == AlertSound.Adhan && adhanTime)
                 {
                     // The recording is for the adhan itself; the earlier reminder uses the chime.
-                    if (PlayFile(ExtractAdhan())) return;
+                    if (PlayFile(ExtractAdhan())) return gen;
                 }
 
                 PlayChime();
@@ -41,6 +46,13 @@ namespace SalahTimer.Core
             {
                 Log.Error("Playing alert sound failed", ex);
             }
+            return gen;
+        }
+
+        /// <summary>Stops the sound only if it is still the one with this generation.</summary>
+        public static void StopIf(int gen)
+        {
+            if (gen != 0 && gen == Generation) Stop();
         }
 
         private static void PlayChime()

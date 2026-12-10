@@ -91,7 +91,7 @@ namespace SalahTimer
             model = new PrayerModel();
             model.Reminder += OnReminder;
             model.AdhanEntered += OnAdhan;
-            model.AlertCleared += CloseNotification;
+            model.AlertCleared += () => { if (!notificationIsTest) CloseNotification(); };   // a test pop-up stays until OK
             model.Tick();
 
             CreateTray();
@@ -245,13 +245,13 @@ namespace SalahTimer
         {
             int mins = (int)Math.Ceiling((p.Time - Clock.Now).TotalMinutes);
             var body = $"Adhan at {Formats.Time(p.Time)}" + (p.Iqama.HasValue ? $" · Iqama {Formats.Time(p.Iqama.Value)}" : "");
-            ShowAlert(false, $"{p.Name} in {mins} minute{(mins == 1 ? "" : "s")}", body, "");
+            ShowAlert(false, $"{p.Name} in {mins} minute{(mins == 1 ? "" : "s")}", body, ReminderGlyph);
         }
 
         private void OnAdhan(PrayerRow p)
         {
             var body = $"Adhan {Formats.Time(p.Time)}" + (p.Iqama.HasValue ? $" · Iqama {Formats.Time(p.Iqama.Value)}" : "");
-            ShowAlert(true, $"It's time for {p.Name}", body, "");
+            ShowAlert(true, $"It's time for {p.Name}", body, AdhanGlyph);
         }
 
         /// <summary>A sample reminder or adhan alert for the next prayer, from Settings.</summary>
@@ -262,30 +262,37 @@ namespace SalahTimer
             var body = $"Adhan {Formats.Time(p.Time)}" + (p.Iqama.HasValue ? $" · Iqama {Formats.Time(p.Iqama.Value)}" : "");
             int mins = Math.Max(1, Settings.Current.ReminderMinutes);
             var title = adhanTime ? $"It's time for {p.Name}" : $"{p.Name} in {mins} minute{(mins == 1 ? "" : "s")}";
-            ShowAlert(adhanTime, title + " (test)", body, "", test: true);
+            ShowAlert(adhanTime, title + " (test)", body, adhanTime ? AdhanGlyph : ReminderGlyph, test: true);
         }
+
+        private const string ReminderGlyph = "\uEA8F", AdhanGlyph = "\uE7E7";   // same icons for real and test alerts
+        private int alertSound;            // generation of the sound the current alert started
+        private bool notificationIsTest;
 
         private void ShowAlert(bool adhanTime, string title, string body, string glyph, bool test = false)
         {
             CloseNotification();
+            notificationIsTest = test;
             // A test ignores auto mute (not "Off") and always shows the pop-up.
-            Sound.PlayAlert(adhanTime, force: test && Settings.Current.Sound != AlertSound.Off);
+            int gen = alertSound = Sound.PlayAlert(adhanTime, force: test && Settings.Current.Sound != AlertSound.Off);
             // The adhan recording is long, so it always gets a pop-up: OK is how you stop it.
             if (!test && !Settings.Current.ShowPopups && !(adhanTime && Sound.IsPlayingFile)) return;
 
             notification = new NotificationWindow(title, body, glyph);
             notification.Acknowledged += () =>
             {
-                Sound.Stop();
+                Sound.StopIf(gen);
                 if (!test) model.Dismiss();
             };
             notification.Closed += (s, e) => { if (ReferenceEquals(notification, s)) notification = null; };
             notification.Show();
         }
 
+        // Stops only the alert's own sound, so a preview playing in Settings isn't cut off.
         private void CloseNotification()
         {
-            Sound.Stop();
+            Sound.StopIf(alertSound);
+            notificationIsTest = false;
             var n = notification;
             notification = null;
             n?.Close();
@@ -547,7 +554,6 @@ namespace SalahTimer
         {
             hotkeySuspended = true;
             Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
-            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             HotkeyActive = false;
         }
 
@@ -584,6 +590,7 @@ namespace SalahTimer
             Log.Info("Exiting");
             timer?.Stop();
             CloseNotification();
+            Sound.Stop();
             Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             DisposeWidgets();

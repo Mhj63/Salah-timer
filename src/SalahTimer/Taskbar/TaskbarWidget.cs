@@ -292,6 +292,7 @@ namespace SalahTimer.Taskbar
 
         public void Dispose()
         {
+            try { View.Detach(); } catch { }
             try { source?.Dispose(); } catch { }
             source = null;
         }

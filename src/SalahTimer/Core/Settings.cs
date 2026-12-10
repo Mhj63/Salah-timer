@@ -83,11 +83,22 @@ namespace SalahTimer.Core
         /// </summary>
         public DateTime? IqamaTime(string key, DateTime adhan)
         {
-            string at = key == "Fajr" ? IqamaFajrAt : key == "Dhuhr" ? IqamaDhuhrAt : key == "Asr" ? IqamaAsrAt
+            var fixedTime = FixedIqama(key, adhan);
+            if (fixedTime.HasValue) return fixedTime;
+            int minutes = IqamaFor(key);
+            return minutes <= 0 ? (DateTime?)null : adhan.AddMinutes(minutes);
+        }
+
+        public string IqamaAt(string key) => key == "Fajr" ? IqamaFajrAt : key == "Dhuhr" ? IqamaDhuhrAt : key == "Asr" ? IqamaAsrAt
                       : key == "Maghrib" ? IqamaMaghribAt : key == "Isha" ? IqamaIshaAt : null;
-            bool byTime = key == "Fajr" ? IqamaFajrByTime : key == "Dhuhr" ? IqamaDhuhrByTime : key == "Asr" ? IqamaAsrByTime
+
+        public bool IqamaByTime(string key) => key == "Fajr" ? IqamaFajrByTime : key == "Dhuhr" ? IqamaDhuhrByTime : key == "Asr" ? IqamaAsrByTime
                         : key == "Maghrib" ? IqamaMaghribByTime : key == "Isha" && IqamaIshaByTime;
-            if (byTime && TryParseClock(at, out var time, out bool exact))
+
+        /// <summary>The typed iqama time, if "Time" is chosen and it falls within 3 hours after the adhan. Otherwise null.</summary>
+        public DateTime? FixedIqama(string key, DateTime adhan)
+        {
+            if (IqamaByTime(key) && TryParseClock(IqamaAt(key), out var time, out bool exact))
             {
                 for (int add = 0; add <= (exact ? 0 : 12); add += 12)
                 {
@@ -95,9 +106,10 @@ namespace SalahTimer.Core
                     if (c >= adhan && c <= adhan.AddHours(3)) return c;
                 }
             }
-            int minutes = IqamaFor(key);
-            return minutes <= 0 ? (DateTime?)null : adhan.AddMinutes(minutes);
+            return null;
         }
+
+        public static bool IsClockText(string text) => TryParseClock(text, out _, out _);
 
         private static bool TryParseClock(string text, out TimeSpan time, out bool exact)
         {
@@ -185,8 +197,9 @@ namespace SalahTimer.Core
                 {
                     new DataContractJsonSerializer(typeof(Settings)).WriteObject(w, Current);
                 }
-                if (File.Exists(FilePath)) File.Delete(FilePath);
-                File.Move(tmp, FilePath);
+                // Replace swaps the files in one step, so a crash never leaves you without a settings file.
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
+                else File.Move(tmp, FilePath);
             }
             catch (Exception ex)
             {

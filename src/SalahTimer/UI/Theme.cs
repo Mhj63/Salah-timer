@@ -71,7 +71,7 @@ namespace SalahTimer.UI
             Set(r, "SubtlePressed", d ? Argb(0x0A, 0xFF, 0xFF, 0xFF) : Argb(0x06, 0x00, 0x00, 0x00));
             Set(r, "ToggleOffStroke", d ? Argb(0x8B, 0xFF, 0xFF, 0xFF) : Argb(0x72, 0x00, 0x00, 0x00));
 
-            var accentForUi = d ? Mix(Accent, Colors.White, 0.35) : Accent;
+            var accentForUi = Readable(d ? Mix(Accent, Colors.White, 0.35) : Accent, d);
             Set(r, "Accent", accentForUi);
             Set(r, "AccentHover", d ? Mix(accentForUi, Colors.White, 0.1) : Mix(Accent, Colors.Black, 0.1));
             Set(r, "AccentSoft", Color.FromArgb(d ? (byte)0x33 : (byte)0x22, accentForUi.R, accentForUi.G, accentForUi.B));
@@ -159,6 +159,24 @@ namespace SalahTimer.UI
 
         private static Color Rgb(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
         private static Color Argb(byte a, byte r, byte g, byte b) => Color.FromArgb(a, r, g, b);
+
+        // Accent text must stand out on the accent-tinted highlight: lighten it in dark mode, darken it in light mode.
+        private static Color Readable(Color c, bool dark)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                double l = Luminance(c);
+                if (dark ? l >= 0.45 : l <= 0.2) break;
+                c = Mix(c, dark ? Colors.White : Colors.Black, 0.12);
+            }
+            return c;
+        }
+
+        private static double Luminance(Color c)
+        {
+            double Lin(byte v) { double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+            return 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+        }
 
         private static Color Mix(Color a, Color b, double t) => Color.FromRgb(
             (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));

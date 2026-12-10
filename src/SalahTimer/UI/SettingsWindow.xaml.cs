@@ -35,10 +35,19 @@ namespace SalahTimer.UI
             Settings.Changed += UpdateSoundText;
             Settings.Changed += UpdateHotkeyText;
             Settings.Changed += UpdateAccentText;
+            lastSound = Settings.Current.Sound;
+            UpdatePlayButton();
+            UpdateIqamaText();
             Sound.Changed += UpdatePlayButton;
+            Settings.Changed += OnSoundSettingChanged;
+            Settings.Changed += UpdateIqamaText;
             Closed += (s, e) =>
             {
                 Sound.Changed -= UpdatePlayButton;
+                Settings.Changed -= OnSoundSettingChanged;
+                Settings.Changed -= UpdateIqamaText;
+                // Closing Settings stops the preview (not a real alert that may be playing).
+                if (Sound.Generation == previewGen) Sound.Stop();
                 Theme.Changed -= OnThemeChanged;
                 Settings.Changed -= UpdateLocationText;
                 Settings.Changed -= UpdateSoundText;
@@ -265,21 +274,83 @@ namespace SalahTimer.UI
             return m;
         }
 
-        // Play, pause while a sound file is playing, and resume where it was paused.
+        private int previewGen;            // the sound this window's Play button started
+        private AlertSound lastSound;
+
+        // Play, pause while a sound file is playing, and resume a preview where it was paused.
         private void TestSound_Click(object sender, RoutedEventArgs e)
         {
-            if (Sound.IsPaused) Sound.Resume();
-            else if (Sound.IsPlayingFile) Sound.Pause();
-            else Sound.PlayAlert(adhanTime: true, force: true);
+            if (Sound.IsPaused && Sound.Generation == previewGen) Sound.Resume();
+            else if (Sound.IsPlayingFile && !Sound.IsPaused) Sound.Pause();
+            else if (Settings.Current.Sound != AlertSound.Off) previewGen = Sound.PlayAlert(adhanTime: true, force: true);
+            UpdatePlayButton();
         }
 
-        // Shows Pause while a sound file is playing, Play otherwise.
+        // Picking another sound stops the preview and forgets a pause, so Play starts the new sound from the beginning.
+        private void OnSoundSettingChanged()
+        {
+            var now = Settings.Current.Sound;
+            if (now != lastSound)
+            {
+                lastSound = now;
+                if (Sound.Generation == previewGen) Sound.Stop();
+            }
+            UpdatePlayButton();
+        }
+
+        // Shows the real state: Pause while a sound file plays, Resume for a paused preview, Play otherwise.
         private void UpdatePlayButton()
         {
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(UpdatePlayButton)); return; }
             bool playing = Sound.IsPlayingFile && !Sound.IsPaused;
+            bool resumable = Sound.IsPaused && Sound.Generation == previewGen;
             playIcon.Text = playing ? "\uE769" : "\uE768";
-            playButton.ToolTip = playing ? "Pause" : Sound.IsPaused ? "Resume" : "Play";
+            playButton.ToolTip = playing ? "Pause" : resumable ? "Resume" : "Play";
+            playButton.IsEnabled = playing || resumable || Settings.Current.Sound != AlertSound.Off;
+        }
+
+        // --- Iqama time check ------------------------------------------------------
+
+        private readonly System.Collections.Generic.Dictionary<string, string> typedIqama = new System.Collections.Generic.Dictionary<string, string>();
+
+        // Remember what was typed: an unreadable time is cleared on save, and the row should say why.
+        private void TimeBox_PreviewLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            var box = (TextBox)sender;
+            typedIqama[(string)box.Tag] = box.Text.Trim();
+        }
+
+        /// <summary>Under each prayer set to "Time", says whether the typed time is used and, if not, why.</summary>
+        private void UpdateIqamaText()
+        {
+            var s = Settings.Current;
+            var today = PrayerTable.For(Clock.Now.Date);
+            for (int i = 0; i < PrayerTable.Keys.Length; i++)
+            {
+                var key = PrayerTable.Keys[i];
+                if (!(FindName("iqRow" + key) is SettingRow row)) continue;
+                string baseText = key == "Dhuhr" ? "Jumu'ah" : null;
+                string note = null;
+                if (s.IqamaByTime(key))
+                {
+                    var adhan = today[i];
+                    int min = s.IqamaFor(key);
+                    string fallback = min > 0 ? $"the countdown ({min} min) is used" : "no iqama is shown";
+                    var at = s.IqamaAt(key);
+                    var fixedTime = s.FixedIqama(key, adhan);
+                    typedIqama.TryGetValue(key, out var typed);
+                    if (string.IsNullOrEmpty(at) && !string.IsNullOrEmpty(typed) && !Settings.IsClockText(typed))
+                        note = $"\"{typed}\" isn't a time. Type one like 5:15 or 5:15 PM. Until then {fallback}.";
+                    else if (string.IsNullOrEmpty(at))
+                        note = $"Type the iqama time, like 5:15. Until then {fallback}.";
+                    else if (!fixedTime.HasValue)
+                        note = $"{at} isn't within 3 hours after today's adhan ({Formats.Time(adhan)}), so {fallback}.";
+                    else
+                        note = $"Iqama at {Formats.Time(fixedTime.Value)} today.";
+                }
+                row.Description = baseText == null ? note : note == null ? baseText : baseText + ". " + note;
+                row.Stacked = note != null;   // a message gets the full width, with the controls below it
+            }
         }
 
         private void TestReminder_Click(object sender, RoutedEventArgs e) => App.Instance.TestAlert(adhanTime: false);
@@ -288,6 +359,8 @@ namespace SalahTimer.UI
         private void UpdateSoundText()
         {
             var p = Settings.Current.CustomSoundPath;
+            // The file row only matters when Custom is chosen.
+            customSoundRow.Visibility = Settings.Current.Sound == AlertSound.Custom ? Visibility.Visible : Visibility.Collapsed;
             customSoundRow.Description = string.IsNullOrEmpty(p) ? "No file chosen. Pick an MP3 or WAV."
                 : System.IO.File.Exists(p) ? System.IO.Path.GetFileName(p)
                 : System.IO.Path.GetFileName(p) + " (file not found, the app chime plays instead)";
@@ -309,7 +382,8 @@ namespace SalahTimer.UI
             Settings.Current.Sound = AlertSound.Custom;
             Settings.Save();
             proxy.Refresh();
-            Sound.PlayAlert(adhanTime: true, force: true);
+            previewGen = Sound.PlayAlert(adhanTime: true, force: true);
+            UpdatePlayButton();
         }
 
         private Online.UpdateInfo pendingUpdate;
