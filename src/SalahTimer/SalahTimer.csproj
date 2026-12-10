@@ -17,7 +17,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
-    <Version>0.1.7</Version>
+    <Version>0.1.8</Version>
     <Product>Salah timer</Product>
     <AssemblyTitle>Salah timer</AssemblyTitle>
     <Description>Bahrain prayer times on the Windows taskbar.</Description>

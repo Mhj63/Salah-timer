@@ -80,7 +80,7 @@ After the adhan, the widget counts down to the iqama. In the last 5 minutes it f
 In **Settings > Alerts**:
 
 - **Reminder:** 10 minutes before the adhan by default. The widget pulses and a notification appears.
-- **Sound:** Chime (default), Adhan, Custom or Off. With Adhan, the recording plays at prayer time and the reminder uses the chime. Custom accepts MP3, WAV, WMA or M4A.
+- **Sound:** Chime (default), Adhan, Custom or Off. Adhan and Custom play only at prayer time; the reminder always uses the chime. Custom accepts MP3, WAV, WMA or M4A.
 - **OK** on the notification stops the sound.
 - **Auto mute** keeps alerts silent during full-screen apps, presentations and Do not disturb. If you hear nothing, check this first.
 

@@ -23,7 +23,8 @@ namespace SalahTimer.Core
             Stop();
             try
             {
-                if (s.Sound == AlertSound.Custom)
+                // Custom and Adhan play only at prayer time; the earlier reminder always uses the chime.
+                if (s.Sound == AlertSound.Custom && adhanTime)
                 {
                     if (PlayFile(s.CustomSoundPath)) return;
                     Log.Warn("Custom sound missing or unplayable, using the app chime: " + s.CustomSoundPath);

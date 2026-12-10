@@ -104,7 +104,7 @@
             <ui:SettingRow Glyph="&#xE916;" Header="Adhan countdown in the panel" Description="The next prayer shows &quot;Adhan in&quot; once the adhan is this close.">
                 <ui:Stepper Minimum="5" Maximum="180" Step="5" Value="{Binding [AdhanCountdownMinutes]}"/>
             </ui:SettingRow>
-            <ui:SettingRow Glyph="&#xE767;" Header="Alert sound" Stacked="True" Description="Adhan plays Ahmed Alnufais at prayer time; the reminder uses the chime.">
+            <ui:SettingRow Glyph="&#xE767;" Header="Alert sound" Stacked="True" Description="Adhan or your custom sound plays at prayer time. The reminder always uses the chime.">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Chime" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Beep}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Adhan" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Adhan}"/>
