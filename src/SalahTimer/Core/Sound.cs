@@ -65,10 +65,35 @@ namespace SalahTimer.Core
 
         public static void Stop()
         {
+            bool had = media != null;
             try { player?.Stop(); } catch { }
             player = null;
             try { media?.Stop(); media?.Close(); } catch { }
             media = null;
+            IsPaused = false;
+            if (had) Changed?.Invoke();
+        }
+
+        /// <summary>Raised when a sound file starts, pauses, resumes, ends or is stopped.</summary>
+        public static event Action Changed;
+
+        /// <summary>True while a sound file is loaded but paused.</summary>
+        public static bool IsPaused { get; private set; }
+
+        public static void Pause()
+        {
+            if (media == null || IsPaused) return;
+            try { media.Pause(); } catch { }
+            IsPaused = true;
+            Changed?.Invoke();
+        }
+
+        public static void Resume()
+        {
+            if (media == null || !IsPaused) return;
+            try { media.Play(); } catch { }
+            IsPaused = false;
+            Changed?.Invoke();
         }
 
         // MP3/WMA/WAV via WPF MediaPlayer (Windows Media Foundation, part of Windows).
@@ -99,6 +124,7 @@ namespace SalahTimer.Core
             m.Volume = 1.0;
             m.Play();
             media = m;
+            Changed?.Invoke();
             return true;
         }
 

@@ -110,8 +110,8 @@
                     <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Adhan" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Adhan}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Custom" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Custom}"/>
                     <RadioButton Style="{StaticResource Segment}" GroupName="snd" Content="Off" IsChecked="{Binding [Sound], Converter={StaticResource Match}, ConverterParameter=Off}"/>
-                    <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" ToolTip="Play" Click="TestSound_Click">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="14"/>
+                    <Button x:Name="playButton" Style="{StaticResource IconButton}" Margin="8,0,0,0" ToolTip="Play" Click="TestSound_Click">
+                        <TextBlock x:Name="playIcon" Style="{StaticResource Icon}" Text="&#xE768;" FontSize="14"/>
                     </Button>
                 </StackPanel>
             </ui:SettingRow>
@@ -120,6 +120,12 @@
             </ui:SettingRow>
             <ui:SettingRow Glyph="&#xE8BD;" Header="Notification pop-ups" Description="Shows a notification with an OK button. OK stops the sound.">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [ShowPopups]}"/>
+            </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xEA8F;" Header="Test notifications" Description="Shows a sample alert for the next prayer, with its sound.">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Reminder" Click="TestReminder_Click"/>
+                    <Button Content="Adhan" Margin="8,0,0,0" Click="TestAdhan_Click"/>
+                </StackPanel>
             </ui:SettingRow>
             <ui:SettingRow Glyph="&#xE74F;" Header="Auto mute" Description="No sound while a full-screen app, a presentation or Focus / Do not disturb is on.">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [MuteWhenBusy]}"/>

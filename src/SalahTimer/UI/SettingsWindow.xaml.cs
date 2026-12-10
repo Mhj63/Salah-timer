@@ -35,8 +35,10 @@ namespace SalahTimer.UI
             Settings.Changed += UpdateSoundText;
             Settings.Changed += UpdateHotkeyText;
             Settings.Changed += UpdateAccentText;
+            Sound.Changed += UpdatePlayButton;
             Closed += (s, e) =>
             {
+                Sound.Changed -= UpdatePlayButton;
                 Theme.Changed -= OnThemeChanged;
                 Settings.Changed -= UpdateLocationText;
                 Settings.Changed -= UpdateSoundText;
@@ -263,12 +265,25 @@ namespace SalahTimer.UI
             return m;
         }
 
-        // Play, or stop if a long custom file is still playing.
+        // Play, pause while a sound file is playing, and resume where it was paused.
         private void TestSound_Click(object sender, RoutedEventArgs e)
         {
-            if (Sound.IsPlayingFile) Sound.Stop();
+            if (Sound.IsPaused) Sound.Resume();
+            else if (Sound.IsPlayingFile) Sound.Pause();
             else Sound.PlayAlert(adhanTime: true, force: true);
         }
+
+        // Shows Pause while a sound file is playing, Play otherwise.
+        private void UpdatePlayButton()
+        {
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(UpdatePlayButton)); return; }
+            bool playing = Sound.IsPlayingFile && !Sound.IsPaused;
+            playIcon.Text = playing ? "\uE769" : "\uE768";
+            playButton.ToolTip = playing ? "Pause" : Sound.IsPaused ? "Resume" : "Play";
+        }
+
+        private void TestReminder_Click(object sender, RoutedEventArgs e) => App.Instance.TestAlert(adhanTime: false);
+        private void TestAdhan_Click(object sender, RoutedEventArgs e) => App.Instance.TestAlert(adhanTime: true);
 
         private void UpdateSoundText()
         {

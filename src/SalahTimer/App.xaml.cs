@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -253,18 +254,30 @@ namespace SalahTimer
             ShowAlert(true, $"It's time for {p.Name}", body, "");
         }
 
-        private void ShowAlert(bool adhanTime, string title, string body, string glyph)
+        /// <summary>A sample reminder or adhan alert for the next prayer, from Settings.</summary>
+        public void TestAlert(bool adhanTime)
+        {
+            var now = Clock.Now;
+            var p = model.Rows.FirstOrDefault(r => !r.IsShuruq && r.Time > now) ?? model.Rows[0];
+            var body = $"Adhan {Formats.Time(p.Time)}" + (p.Iqama.HasValue ? $" · Iqama {Formats.Time(p.Iqama.Value)}" : "");
+            int mins = Math.Max(1, Settings.Current.ReminderMinutes);
+            var title = adhanTime ? $"It's time for {p.Name}" : $"{p.Name} in {mins} minute{(mins == 1 ? "" : "s")}";
+            ShowAlert(adhanTime, title + " (test)", body, "", test: true);
+        }
+
+        private void ShowAlert(bool adhanTime, string title, string body, string glyph, bool test = false)
         {
             CloseNotification();
-            Sound.PlayAlert(adhanTime);
+            // A test ignores auto mute (not "Off") and always shows the pop-up.
+            Sound.PlayAlert(adhanTime, force: test && Settings.Current.Sound != AlertSound.Off);
             // The adhan recording is long, so it always gets a pop-up: OK is how you stop it.
-            if (!Settings.Current.ShowPopups && !(adhanTime && Sound.IsPlayingFile)) return;
+            if (!test && !Settings.Current.ShowPopups && !(adhanTime && Sound.IsPlayingFile)) return;
 
             notification = new NotificationWindow(title, body, glyph);
             notification.Acknowledged += () =>
             {
                 Sound.Stop();
-                model.Dismiss();
+                if (!test) model.Dismiss();
             };
             notification.Closed += (s, e) => { if (ReferenceEquals(notification, s)) notification = null; };
             notification.Show();
