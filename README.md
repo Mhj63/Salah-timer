@@ -8,7 +8,7 @@
 
 ## Features
 
-- **Taskbar widget** with the next prayer, its time and a countdown.
+- **Taskbar widget** with the next prayer, its time and a countdown, on every monitor's taskbar.
 - **Keyboard shortcut:** Ctrl + Alt + S opens the panel from anywhere. Record your own, or turn it off.
 - **Official timings:** the Bahrain and Al Zubarah timetable is built in, so prayer times work offline.
 - **Iqama** for each prayer, as minutes after the adhan or a time you type.
@@ -45,6 +45,8 @@ The app isn't code-signed yet. If Windows says **"Windows protected your PC"**, 
 | Press **Ctrl + Alt + S** | Open or close the panel from anywhere |
 | Click the tray icon | Settings |
 | Right-click the widget or tray icon | Open, Settings, move, hide, exit |
+
+With more than one monitor, the widget appears on each screen's taskbar, and clicking one opens the panel on that screen. This needs **Show my taskbar on all displays** turned on in Windows (Settings > Personalization > Taskbar > Taskbar behaviours). To keep it on the main screen only, turn off **Settings > General > Show on every monitor**.
 
 On a centred Windows 11 taskbar the widget sits at the far left, otherwise next to the system tray. To move it, right-click, choose **Move widget**, drag, then click to drop it.
 

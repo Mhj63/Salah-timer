@@ -24,6 +24,7 @@ namespace SalahTimer.Core
         [DataMember] public bool Use24Hour { get; set; }              // default 12h
         [DataMember] public bool CompactMode { get; set; }
         [DataMember] public bool WidgetSeconds { get; set; }
+        [DataMember] public bool AllTaskbars { get; set; } = true;               // a widget on every monitor's taskbar
         [DataMember] public bool HotkeyEnabled { get; set; } = true;              // shortcut that opens the panel
         [DataMember] public int HotkeyModifiers { get; set; } = Hotkey.DefaultModifiers;
         [DataMember] public int HotkeyKey { get; set; } = Hotkey.DefaultKey;         // taskbar widget: minutes only by default

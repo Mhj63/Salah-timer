@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -27,7 +28,9 @@ namespace SalahTimer
         private Mutex mutex;
         private EventWaitHandle showEvent;
         private PrayerModel model;
-        private TaskbarWidget widget;
+        private TaskbarWidget widget;                                     // main taskbar
+        private readonly List<TaskbarWidget> extraWidgets = new List<TaskbarWidget>(); // other monitors
+        private TaskbarWidget activeWidget;                               // the one last clicked
         private bool widgetHidden;
         private WinForms.NotifyIcon tray;
         private WinForms.ToolStripMenuItem trayShowHide;
@@ -93,7 +96,7 @@ namespace SalahTimer
             CreateTray();
             CreateMessageWindow();
             ApplyHotkey();
-            EnsureWidget();
+            EnsureWidgets();
 
             timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
             timer.Tick += Timer_Tick;
@@ -116,7 +119,7 @@ namespace SalahTimer
             catch (Exception ex) { Log.Error("Tick failed", ex); }
 
             // Every 2 s: keep the widget positioned (tray width changes) and alive (Explorer restarts).
-            if (++tickCount % 2 == 0) EnsureWidget();
+            if (++tickCount % 2 == 0) EnsureWidgets();
         }
 
         private void EnsureWidget()
@@ -130,16 +133,63 @@ namespace SalahTimer
 
             widget?.Dispose();
             widget = TaskbarWidget.TryCreate(model);
-            if (widget != null)
+            Wire(widget);
+        }
+
+        private void EnsureWidgets()
+        {
+            if (widgetHidden) return;
+            EnsureWidget();
+
+            // One widget per extra monitor taskbar; added and removed as monitors come and go.
+            var wanted = Settings.Current.AllTaskbars ? TaskbarWidget.SecondaryTaskbars() : new List<IntPtr>();
+            for (int i = extraWidgets.Count - 1; i >= 0; i--)
             {
-                widget.View.Clicked += () => TogglePanel();
-                widget.View.RightClicked += p => ShowWidgetMenu();
+                var w = extraWidgets[i];
+                if (w.IsAlive && wanted.Contains(w.ShellHandle)) { w.UpdatePosition(); continue; }
+                w.Dispose();
+                extraWidgets.RemoveAt(i);
             }
+            foreach (var shell in wanted)
+            {
+                if (extraWidgets.Exists(w => w.ShellHandle == shell)) continue;
+                var w = TaskbarWidget.TryCreate(model, shell);
+                if (w == null) continue;
+                Wire(w);
+                extraWidgets.Add(w);
+            }
+        }
+
+        private void Wire(TaskbarWidget w)
+        {
+            if (w == null) return;
+            w.View.Clicked += () => { activeWidget = w; TogglePanel(); };
+            w.View.RightClicked += p => { activeWidget = w; ShowWidgetMenu(); };
+        }
+
+        private IEnumerable<TaskbarWidget> AllWidgets()
+        {
+            if (widget != null) yield return widget;
+            foreach (var w in extraWidgets) yield return w;
+        }
+
+        private void DisposeWidgets()
+        {
+            widget?.Dispose();
+            widget = null;
+            foreach (var w in extraWidgets) w.Dispose();
+            extraWidgets.Clear();
+            activeWidget = null;
         }
 
         // --- Panel and windows -------------------------------------------------------
 
-        private Rect? WidgetBounds() => widget != null && widget.IsAlive ? widget.ScreenBounds() : (Rect?)null;
+        // The panel opens above the widget that was clicked, on that monitor.
+        private Rect? WidgetBounds()
+        {
+            var w = activeWidget != null && activeWidget.IsAlive ? activeWidget : widget;
+            return w != null && w.IsAlive ? w.ScreenBounds() : (Rect?)null;
+        }
 
         public void TogglePanel()
         {
@@ -154,7 +204,7 @@ namespace SalahTimer
         {
             if (panel != null) { panel.Activate(); return; }
             panel = new PanelWindow(model, WidgetBounds);
-            panel.Closed += (s, e) => { panel = null; panelClosedAt = DateTime.Now; };
+            panel.Closed += (s, e) => { panel = null; panelClosedAt = DateTime.Now; activeWidget = null; };
             panel.Show();
             panel.Activate();
         }
@@ -321,7 +371,7 @@ namespace SalahTimer
             lastDetectLocation = s.DetectLocation;
             if (!hotkeySuspended && HotkeyKeyText(s) != appliedHotkey) ApplyHotkey();
             model.Tick();
-            widget?.UpdatePosition();
+            EnsureWidgets();
         }
 
         private async void DetectLocation()
@@ -350,7 +400,7 @@ namespace SalahTimer
             trayShowHide = new WinForms.ToolStripMenuItem("Hide widget", null, (s, e) => ToggleWidget());
             menu.Items.Add(trayShowHide);
             menu.Items.Add("Move widget", null, (s, e) => widget?.BeginDrag());
-            menu.Items.Add("Reset widget position", null, (s, e) => widget?.ResetPosition());
+            menu.Items.Add("Reset widget position", null, (s, e) => ResetWidgets());
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Exit", null, (s, e) => Quit());
 
@@ -375,17 +425,23 @@ namespace SalahTimer
 
         private void ShowWidgetMenu()
         {
+            var target = activeWidget ?? widget;
             var m = new ContextMenu();
             m.Items.Add(Item("Open", OpenPanel));
             m.Items.Add(Item("Settings", ShowSettings));
             m.Items.Add(new Separator());
-            m.Items.Add(Item("Move widget", () => widget?.BeginDrag()));
-            m.Items.Add(Item("Reset widget position", () => widget?.ResetPosition()));
+            m.Items.Add(Item("Move widget", () => target?.BeginDrag()));
+            m.Items.Add(Item("Reset widget position", ResetWidgets));
             m.Items.Add(Item("Hide widget", ToggleWidget));
             m.Items.Add(new Separator());
             m.Items.Add(Item("Exit", Quit));
             m.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
             m.IsOpen = true;
+        }
+
+        private void ResetWidgets()
+        {
+            foreach (var w in AllWidgets()) w.ResetPosition();
         }
 
         private static MenuItem Item(string header, Action a)
@@ -400,11 +456,10 @@ namespace SalahTimer
             widgetHidden = !widgetHidden;
             if (widgetHidden)
             {
-                widget?.Dispose();
-                widget = null;
+                DisposeWidgets();
                 tray.ShowBalloonTip(3000, "Salah timer", "The widget is hidden. Salah timer keeps running in the system tray.", WinForms.ToolTipIcon.None);
             }
-            else EnsureWidget();
+            else EnsureWidgets();
             trayShowHide.Text = widgetHidden ? "Show widget" : "Hide widget";
             Log.Info("Widget hidden: " + widgetHidden);
         }
@@ -425,9 +480,8 @@ namespace SalahTimer
                 if ((uint)msg == taskbarCreatedMsg)
                 {
                     Log.Info("Taskbar re-created (Explorer restarted)");
-                    widget?.Dispose();
-                    widget = null;
-                    Dispatcher.BeginInvoke(new Action(EnsureWidget), DispatcherPriority.Background);
+                    DisposeWidgets();
+                    Dispatcher.BeginInvoke(new Action(EnsureWidgets), DispatcherPriority.Background);
                 }
                 return IntPtr.Zero;
             });
@@ -505,7 +559,7 @@ namespace SalahTimer
             timer?.Stop();
             CloseNotification();
             Hotkey.Unregister(messageWindow?.Handle ?? IntPtr.Zero);
-            widget?.Dispose();
+            DisposeWidgets();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
             messageWindow?.Dispose();
             Shutdown();

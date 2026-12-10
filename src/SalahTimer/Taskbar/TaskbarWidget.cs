@@ -43,11 +43,24 @@ namespace SalahTimer.Taskbar
             View = view;
         }
 
-        public static TaskbarWidget TryCreate(PrayerModel model)
+        /// <summary>The taskbars on other monitors (shown when "Show taskbar on all displays" is on).</summary>
+        public static System.Collections.Generic.List<IntPtr> SecondaryTaskbars()
         {
-            var shell = Native.FindWindow("Shell_TrayWnd", null);
+            var list = new System.Collections.Generic.List<IntPtr>();
+            var h = IntPtr.Zero;
+            while ((h = Native.FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+                if (IsWindowVisible(h)) list.Add(h);
+            return list;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+
+        /// <summary>Creates a widget on the main taskbar, or on the given secondary taskbar.</summary>
+        public static TaskbarWidget TryCreate(PrayerModel model, IntPtr shell = default(IntPtr))
+        {
+            if (shell == IntPtr.Zero) shell = Native.FindWindow("Shell_TrayWnd", null);
             if (shell == IntPtr.Zero) return null;
-            var tray = Native.FindWindowEx(shell, IntPtr.Zero, "TrayNotifyWnd", null);
+            var tray = Native.FindWindowEx(shell, IntPtr.Zero, "TrayNotifyWnd", null);   // none on secondary taskbars
 
             var w = new TaskbarWidget(shell, tray, new WidgetView(model));
             try

@@ -43,11 +43,21 @@ namespace SalahTimer.UI
                 : "Bahrain and Al Zubarah timings · Sunni";
         }
 
+        /// <summary>The work area of the monitor the widget is on (in DIPs), or the main one.</summary>
+        private Rect WorkAreaFor(Rect? a)
+        {
+            if (!a.HasValue) return SystemParameters.WorkArea;
+            double s = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX;
+            var px = new System.Drawing.Point((int)((a.Value.Left + a.Value.Width / 2) * s), (int)((a.Value.Top + a.Value.Height / 2) * s));
+            var wa = System.Windows.Forms.Screen.FromPoint(px).WorkingArea;
+            return new Rect(wa.Left / s, wa.Top / s, wa.Width / s, wa.Height / s);
+        }
+
         /// <summary>Above the widget, centred on it, kept inside the work area.</summary>
         private void Place()
         {
-            var work = SystemParameters.WorkArea;
             var a = anchor();
+            var work = WorkAreaFor(a);
             double w = ActualWidth, h = ActualHeight;
             double left, top;
 

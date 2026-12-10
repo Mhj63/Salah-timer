@@ -77,6 +77,9 @@
             <ui:SettingRow Glyph="&#xE916;" Header="Show seconds in the taskbar countdown">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [WidgetSeconds]}"/>
             </ui:SettingRow>
+            <ui:SettingRow Glyph="&#xE7F4;" Header="Show on every monitor" Description="Adds the widget to the taskbar on each screen. Needs &quot;Show my taskbar on all displays&quot; in Windows settings.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [AllTaskbars]}"/>
+            </ui:SettingRow>
             <ui:SettingRow Glyph="&#xE73F;" Header="Compact widget" Description="Narrower taskbar widget: prayer name and countdown only.">
                 <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding [CompactMode]}"/>
             </ui:SettingRow>
